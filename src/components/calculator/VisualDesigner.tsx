@@ -524,11 +524,19 @@ const VisualDesigner = ({ appliances, config }: Props) => {
   // ─── Mouse/Touch handlers ──────────────────────────────────
   const startDrag = useCallback((compId: string, clientX: number, clientY: number) => {
     const comp = components.find(c => c.id === compId);
-    if (!comp || comp.locked || tool !== "select") return;
+    if (!comp || comp.locked || (tool !== "select" && tool !== "resize")) return;
     setSelectedId(compId);
     const pt = screenToSvg(clientX, clientY);
     setDragging({ id: compId, offsetX: pt.x - comp.x, offsetY: pt.y - comp.y });
   }, [components, tool, screenToSvg]);
+
+  const startResize = useCallback((compId: string, corner: string, clientX: number, clientY: number) => {
+    const comp = components.find(c => c.id === compId);
+    if (!comp || comp.locked) return;
+    setSelectedId(compId);
+    const pt = screenToSvg(clientX, clientY);
+    setResizing({ id: compId, corner, startX: pt.x, startY: pt.y, origW: comp.width, origH: comp.height, origX: comp.x, origY: comp.y });
+  }, [components, screenToSvg]);
 
   const handleComponentMouseDown = useCallback((e: React.MouseEvent, comp: PlacedComponent) => {
     e.stopPropagation();
