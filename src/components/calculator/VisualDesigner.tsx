@@ -192,7 +192,7 @@ const ComponentShape = ({
 
   const c = colors[comp.type];
 
-  const imgSrc = COMPONENT_IMAGES[comp.type];
+  const imgSrc = comp.brandImg || COMPONENT_IMAGES[comp.type];
 
   return (
     <g
