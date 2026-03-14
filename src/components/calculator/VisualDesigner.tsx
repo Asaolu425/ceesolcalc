@@ -637,25 +637,53 @@ const VisualDesigner = ({ appliances, config }: Props) => {
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
-            className="w-52 shrink-0 space-y-2 max-h-[500px] overflow-y-auto pr-1"
+            className="w-56 shrink-0 max-h-[500px] overflow-y-auto pr-1"
           >
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Components</p>
-            {paletteItems.map((item, i) => (
-              <button
-                key={i}
-                onClick={() => addComponent(item)}
-                className="w-full text-left flex items-center gap-2.5 p-2.5 rounded-lg border border-border bg-card hover:border-primary/30 hover:bg-primary/5 transition-all group"
-              >
-                <div className="w-8 h-8 rounded-md bg-secondary flex items-center justify-center group-hover:bg-primary/10 transition-colors">
-                  <item.icon className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+            {/* Group by type */}
+            {(["panel", "inverter", "battery", "junction-box", "conduit"] as const).map((type) => {
+              const items = paletteItems.filter((p) => p.type === type);
+              if (items.length === 0) return null;
+              const sectionLabels: Record<string, string> = {
+                panel: "☀️ Solar Panels",
+                inverter: "⚡ Inverters",
+                battery: "🔋 Batteries",
+                "junction-box": "📦 Junction Boxes",
+                conduit: "🔌 Conduits",
+              };
+              return (
+                <div key={type} className="mb-3">
+                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 sticky top-0 bg-card/90 backdrop-blur-sm py-1 z-10">
+                    {sectionLabels[type]}
+                  </p>
+                  <div className="space-y-1">
+                    {items.map((item, i) => (
+                      <button
+                        key={i}
+                        onClick={() => addComponent(item)}
+                        className="w-full text-left flex items-center gap-2 p-2 rounded-lg border border-border bg-card hover:border-primary/30 hover:bg-primary/5 transition-all group"
+                      >
+                        <div className="w-9 h-9 rounded-md bg-secondary overflow-hidden flex items-center justify-center group-hover:ring-1 group-hover:ring-primary/30 transition-all shrink-0">
+                          {item.brandImg || COMPONENT_IMAGES[item.type] ? (
+                            <img
+                              src={item.brandImg || COMPONENT_IMAGES[item.type]}
+                              alt={item.label}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <item.icon className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[11px] font-medium text-foreground truncate">{item.label}</p>
+                          {item.specs && <p className="text-[9px] text-muted-foreground truncate">{item.specs}</p>}
+                        </div>
+                        <Plus className="w-3 h-3 text-muted-foreground ml-auto opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-foreground truncate">{item.label}</p>
-                  {item.specs && <p className="text-[10px] text-muted-foreground truncate">{item.specs}</p>}
-                </div>
-                <Plus className="w-3.5 h-3.5 text-muted-foreground ml-auto opacity-0 group-hover:opacity-100 transition-opacity" />
-              </button>
-            ))}
+              );
+            })}
           </motion.div>
         )}
 
