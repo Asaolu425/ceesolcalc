@@ -41,12 +41,12 @@ const SolarDesignCalculator = () => {
             transition={{ duration: 0.5 }}
             className="text-center mb-8 pt-8"
           >
-            <span className="text-sm font-semibold text-primary uppercase tracking-wider">Professional Tool</span>
+            <span className="text-sm font-semibold text-primary uppercase tracking-wider">CeeSol Professional Tool</span>
             <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mt-2 mb-3">
               Solar System <span className="text-gradient-solar">Design Calculator</span>
             </h1>
             <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-              Complete load sizing, battery, inverter, solar panel, and ROI calculations for solar installers and homeowners
+              Complete load sizing, battery, inverter, solar panel, cost estimator, and ROI calculations for solar installers and homeowners
             </p>
           </motion.div>
 

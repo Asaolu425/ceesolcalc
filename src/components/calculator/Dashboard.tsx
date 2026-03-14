@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, batteryStorageKwh, backupTime, solarSizeRequired, panelsRequired, solarDailyProduction, solarRechargeTime, getSystemWarnings, generateHourlyConsumption, generateMonthlyConsumption } from "@/lib/solar-calculations";
-import { AlertTriangle, AlertCircle, CheckCircle2, Cpu, Battery, Sun, Zap, Download } from "lucide-react";
-import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, AreaChart, Area, CartesianGrid, LineChart, Line } from "recharts";
+import { SOLAR_PANELS, INVERTERS, BATTERIES } from "@/lib/solar-equipment";
+import { AlertTriangle, AlertCircle, CheckCircle2, Cpu, Battery, Sun, Zap, Download, FileText, Fuel, TrendingUp, Clock } from "lucide-react";
+import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, AreaChart, Area, CartesianGrid } from "recharts";
 import html2canvas from "html2canvas";
 import { useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
+import QuoteForm from "./QuoteForm";
 
 interface Props {
   appliances: Appliance[];
@@ -11,29 +14,68 @@ interface Props {
 }
 
 const CHART_COLORS = [
-  "hsl(142, 72%, 50%)",
-  "hsl(172, 66%, 50%)",
-  "hsl(200, 70%, 50%)",
-  "hsl(80, 60%, 45%)",
-  "hsl(260, 50%, 55%)",
-  "hsl(30, 70%, 50%)",
-  "hsl(330, 55%, 50%)",
-  "hsl(50, 80%, 50%)",
+  "hsl(142, 72%, 50%)", "hsl(172, 66%, 50%)", "hsl(200, 70%, 50%)",
+  "hsl(80, 60%, 45%)", "hsl(260, 50%, 55%)", "hsl(30, 70%, 50%)",
+  "hsl(330, 55%, 50%)", "hsl(50, 80%, 50%)",
 ];
 
 const chartTooltipStyle = {
-  borderRadius: 8,
-  fontSize: 12,
-  background: "hsl(160 8% 10%)",
-  border: "1px solid hsl(160 6% 18%)",
-  color: "hsl(0 0% 90%)",
+  borderRadius: 8, fontSize: 12,
+  background: "hsl(160 8% 10%)", border: "1px solid hsl(160 6% 18%)", color: "hsl(0 0% 90%)",
+};
+const axisTick = { fontSize: 11, fill: "hsl(160 5% 50%)" };
+
+// Nigerian market prices (rough estimates in Naira)
+const EQUIPMENT_PRICES: Record<string, Record<string, number>> = {
+  panels: {
+    "Budget": 85000, "Mid-Range": 130000, "Premium": 250000,
+  },
+  inverters: {
+    "Budget-3kVA": 350000, "Budget-5kVA": 500000,
+    "Mid-Range-3kVA": 650000, "Mid-Range-5kVA": 850000, "Mid-Range-8kVA": 1500000, "Mid-Range-12kVA": 2200000,
+    "Premium-3kVA": 900000, "Premium-5kVA": 1200000,
+  },
+  batteries: {
+    "Gel-200Ah": 120000, "Tubular-200Ah": 100000,
+    "Lithium-100Ah": 450000, "Lithium-200Ah": 850000, "Lithium-120Ah": 550000,
+    "Lithium-64Ah": 650000,
+  },
 };
 
-const axisTick = { fontSize: 11, fill: "hsl(160 5% 50%)" };
+function estimatePanelPrice(watts: number, tier: string): number {
+  if (tier === "Premium") return 250000;
+  if (tier === "Mid-Range") return watts >= 580 ? 160000 : 130000;
+  return watts >= 400 ? 100000 : 85000;
+}
+
+function estimateInverterPrice(kva: number, tier: string): number {
+  if (tier === "Premium") return kva >= 5 ? 1200000 : 900000;
+  if (tier === "Mid-Range") {
+    if (kva >= 12) return 2200000;
+    if (kva >= 8) return 1500000;
+    if (kva >= 5) return 850000;
+    return 650000;
+  }
+  return kva >= 5 ? 500000 : 350000;
+}
+
+function estimateBatteryPrice(bat: typeof BATTERIES[0]): number {
+  if (bat.type.includes("Lithium")) {
+    if (bat.capacityAh >= 200) return 850000;
+    if (bat.capacityAh >= 120) return 550000;
+    return 450000;
+  }
+  if (bat.type === "Tubular") return 100000;
+  return 120000;
+}
+
+// Format Naira
+const naira = (n: number) => `₦${n.toLocaleString()}`;
 
 const Dashboard = ({ appliances, config }: Props) => {
   const dashRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+  const [showQuote, setShowQuote] = useState(false);
 
   const load = totalRunningLoad(appliances);
   const daily = totalDailyEnergy(appliances);
@@ -51,34 +93,48 @@ const Dashboard = ({ appliances, config }: Props) => {
   const backupH = backupTime(batAh, config.voltage, config.batteryType, load);
   const warnings = getSystemWarnings(appliances, config);
 
+  // Backup time formatted
+  const backupHours = Math.floor(backupH);
+  const backupMinutes = Math.round((backupH % 1) * 60);
+
+  // ─── Cost Estimator ───────────────────────────────────────
+  const matchedPanel = SOLAR_PANELS.find(p => p.watts === config.panelWattage) || SOLAR_PANELS[4];
+  const matchedInverter = INVERTERS.find(i => i.ratedKva >= invKva / 1000) || INVERTERS[5];
+  const matchedBattery = BATTERIES.find(b => b.capacityAh >= 100) || BATTERIES[5];
+
+  const panelUnitPrice = estimatePanelPrice(config.panelWattage, matchedPanel?.tier || "Mid-Range");
+  const panelsCost = panelUnitPrice * numPanels;
+  const inverterCost = estimateInverterPrice(invKva / 1000, matchedInverter?.tier || "Mid-Range");
+  const batteryUnits = Math.max(1, Math.ceil(batAh / (matchedBattery?.capacityAh || 200)));
+  const batteryUnitPrice = estimateBatteryPrice(matchedBattery);
+  const batteryCost = batteryUnitPrice * batteryUnits;
+  const accessoriesCost = Math.round((panelsCost + inverterCost + batteryCost) * 0.08);
+  const installationCost = Math.round((panelsCost + inverterCost + batteryCost) * 0.12);
+  const totalCost = panelsCost + inverterCost + batteryCost + accessoriesCost + installationCost;
+
+  // ─── Savings Calculator ────────────────────────────────────
+  const dieselLitersPerKwh = 0.4;
+  const dieselPricePerLiter = 1200;
+  const monthlyKwh = dailyKwh * 30;
+  const monthlyFuelCost = monthlyKwh * dieselLitersPerKwh * dieselPricePerLiter;
+  const monthlySolarCost = 0;
+  const monthlySavings = monthlyFuelCost - monthlySolarCost;
+  const roiMonths = monthlySavings > 0 ? Math.ceil(totalCost / monthlySavings) : 0;
+  const roiYears = (roiMonths / 12).toFixed(1);
+
   // Chart data
   const energyBreakdown = appliances
-    .filter((a) => a.watts > 0 && a.hoursPerDay > 0)
-    .map((a) => ({
-      name: a.name || "Unnamed",
-      value: a.quantity * a.watts * a.hoursPerDay,
-    }))
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 8);
-
-  const genVsConsumption = [
-    { name: "Solar Production", value: Math.round(solarProd / 1000) },
-    { name: "Daily Consumption", value: Math.round(dailyKwh) },
-  ];
+    .filter(a => a.watts > 0 && a.hoursPerDay > 0)
+    .map(a => ({ name: a.name || "Unnamed", value: a.quantity * a.watts * a.hoursPerDay }))
+    .sort((a, b) => b.value - a.value).slice(0, 8);
 
   const hourlyData = generateHourlyConsumption(appliances);
   const monthlyData = generateMonthlyConsumption(dailyKwh);
 
-  // Solar generation overlay on hourly chart
   const hourlyWithSolar = hourlyData.map((h, i) => {
-    // Simple bell curve for solar production (6am-6pm peak at noon)
-    const hour = i;
     let solarFactor = 0;
-    if (hour >= 6 && hour <= 18) {
-      solarFactor = Math.sin(((hour - 6) / 12) * Math.PI);
-    }
-    const solarOutput = Math.round((actualSolarW * solarFactor * config.peakSunHours) / 12);
-    return { ...h, solar: solarOutput };
+    if (i >= 6 && i <= 18) solarFactor = Math.sin(((i - 6) / 12) * Math.PI);
+    return { ...h, solar: Math.round((actualSolarW * solarFactor * config.peakSunHours) / 12) };
   });
 
   const handleExport = async () => {
@@ -86,12 +142,12 @@ const Dashboard = ({ appliances, config }: Props) => {
     try {
       const canvas = await html2canvas(dashRef.current, { backgroundColor: "#0a1210", scale: 2 });
       const link = document.createElement("a");
-      link.download = "solar-system-design.png";
+      link.download = "ceesol-solar-design.png";
       link.href = canvas.toDataURL();
       link.click();
       toast({ title: "Exported!", description: "System design saved as image." });
     } catch {
-      toast({ title: "Export failed", description: "Could not generate image.", variant: "destructive" });
+      toast({ title: "Export failed", variant: "destructive" });
     }
   };
 
@@ -107,28 +163,27 @@ const Dashboard = ({ appliances, config }: Props) => {
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <h3 className="font-display text-xl font-semibold text-foreground">System Summary & Dashboard</h3>
-        <button
-          onClick={handleExport}
-          className="flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary/80 transition-colors px-3 py-1.5 border border-primary/20 rounded-lg"
-        >
-          <Download className="w-4 h-4" /> Export
-        </button>
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <h3 className="font-display text-xl font-semibold text-foreground">CeeSol System Dashboard</h3>
+        <div className="flex gap-2">
+          <button onClick={handleExport}
+            className="flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary/80 px-3 py-1.5 border border-primary/20 rounded-lg">
+            <Download className="w-4 h-4" /> Export
+          </button>
+          <button onClick={() => setShowQuote(true)}
+            className="flex items-center gap-1.5 bg-gradient-solar text-primary-foreground text-sm font-semibold px-4 py-2 rounded-lg hover:opacity-90 glow-green-sm">
+            <FileText className="w-4 h-4" /> Get Solar Quote
+          </button>
+        </div>
       </div>
 
       {/* Warnings */}
       {warnings.length > 0 && (
         <div className="space-y-2">
           {warnings.map((w, i) => (
-            <div
-              key={i}
-              className={`flex items-start gap-3 p-3 rounded-lg border ${
-                w.type === "error"
-                  ? "bg-destructive/10 border-destructive/20 text-destructive"
-                  : "bg-primary/5 border-primary/20 text-primary"
-              }`}
-            >
+            <div key={i} className={`flex items-start gap-3 p-3 rounded-lg border ${
+              w.type === "error" ? "bg-destructive/10 border-destructive/20 text-destructive" : "bg-primary/5 border-primary/20 text-primary"
+            }`}>
               {w.type === "error" ? <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" /> : <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />}
               <p className="text-sm font-medium">{w.message}</p>
             </div>
@@ -145,7 +200,7 @@ const Dashboard = ({ appliances, config }: Props) => {
       {/* Exportable section */}
       <div ref={dashRef} className="space-y-6 bg-card rounded-xl border border-border p-6">
         <h4 className="font-display text-lg font-bold text-foreground text-center">
-          ⚡ Recommended Solar System Design
+          ⚡ CeeSol — Recommended Solar System Design
         </h4>
 
         {/* Key metrics */}
@@ -156,8 +211,8 @@ const Dashboard = ({ appliances, config }: Props) => {
             { icon: Cpu, label: "Inverter", value: `${(invW / 1000).toFixed(1)} kW`, sub: `${invKva} kVA` },
             { icon: Battery, label: "Battery", value: `${batAh} Ah`, sub: `${config.voltage}V ${config.batteryType}` },
             { icon: Sun, label: "Solar Array", value: `${actualSolarW.toLocaleString()} W`, sub: `${numPanels} × ${config.panelWattage}W` },
-            { icon: Battery, label: "Backup", value: `${backupH} hrs`, sub: `Recharge: ${rechargeH}h` },
-          ].map((m) => (
+            { icon: Clock, label: "Backup Time", value: `${backupHours}h ${backupMinutes}m`, sub: `Recharge: ${rechargeH}h` },
+          ].map(m => (
             <div key={m.label} className="bg-secondary/50 border border-border rounded-lg p-3 text-center">
               <m.icon className="w-4 h-4 text-primary mx-auto mb-1" />
               <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{m.label}</p>
@@ -167,40 +222,84 @@ const Dashboard = ({ appliances, config }: Props) => {
           ))}
         </div>
 
-        {/* System recommendation box */}
+        {/* Battery Backup Highlight */}
         <div className="bg-gradient-solar rounded-xl p-[1px]">
-          <div className="bg-card rounded-[11px] p-5">
-            <h5 className="font-display font-semibold text-foreground mb-3">Recommended System</h5>
-            <div className="grid sm:grid-cols-2 gap-2 text-sm">
-              <p className="text-foreground">
-                <span className="text-muted-foreground">Inverter:</span>{" "}
-                <span className="font-medium">{(invW / 1000).toFixed(1)}kW Hybrid ({invKva} kVA)</span>
-              </p>
-              <p className="text-foreground">
-                <span className="text-muted-foreground">Battery:</span>{" "}
-                <span className="font-medium">{config.voltage}V {batAh}Ah {config.batteryType === "lithium" ? "Lithium" : "Lead-Acid"}</span>
-              </p>
-              <p className="text-foreground">
-                <span className="text-muted-foreground">Solar Panels:</span>{" "}
-                <span className="font-medium">{numPanels} × {config.panelWattage}W ({actualSolarW.toLocaleString()}W total)</span>
-              </p>
-              <p className="text-foreground">
-                <span className="text-muted-foreground">Est. Backup:</span>{" "}
-                <span className="font-medium">{backupH} hours</span>
-              </p>
-              <p className="text-foreground">
-                <span className="text-muted-foreground">Daily Solar Output:</span>{" "}
-                <span className="font-medium">{Math.round(solarProd / 1000)} kWh</span>
-              </p>
-              <p className="text-foreground">
-                <span className="text-muted-foreground">Battery Storage:</span>{" "}
-                <span className="font-medium">{batKwh} kWh</span>
-              </p>
+          <div className="bg-card rounded-[11px] p-5 text-center">
+            <Clock className="w-8 h-8 text-primary mx-auto mb-2" />
+            <p className="text-xs text-muted-foreground uppercase tracking-wider">Estimated Backup Time</p>
+            <p className="font-display text-3xl font-bold text-foreground mt-1">
+              {backupHours} hours {backupMinutes} minutes
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Based on {batAh}Ah ({config.voltage}V {config.batteryType}) battery at {load}W load
+            </p>
+          </div>
+        </div>
+
+        {/* System recommendation */}
+        <div className="bg-secondary/30 border border-border rounded-xl p-5">
+          <h5 className="font-display font-semibold text-foreground mb-3">Recommended System</h5>
+          <div className="grid sm:grid-cols-2 gap-2 text-sm">
+            <p className="text-foreground"><span className="text-muted-foreground">Inverter:</span> <span className="font-medium">{(invW / 1000).toFixed(1)}kW Hybrid ({invKva} kVA)</span></p>
+            <p className="text-foreground"><span className="text-muted-foreground">Battery:</span> <span className="font-medium">{config.voltage}V {batAh}Ah {config.batteryType === "lithium" ? "Lithium" : "Lead-Acid"}</span></p>
+            <p className="text-foreground"><span className="text-muted-foreground">Solar Panels:</span> <span className="font-medium">{numPanels} × {config.panelWattage}W ({actualSolarW.toLocaleString()}W)</span></p>
+            <p className="text-foreground"><span className="text-muted-foreground">Daily Output:</span> <span className="font-medium">{Math.round(solarProd / 1000)} kWh</span></p>
+          </div>
+        </div>
+
+        {/* ─── Cost Estimator ────────────────────────────────── */}
+        <div>
+          <h5 className="font-display font-semibold text-foreground mb-3 flex items-center gap-2">
+            💰 Solar System Cost Estimator
+          </h5>
+          <div className="space-y-2">
+            {[
+              { label: `Solar Panels (${numPanels} × ${config.panelWattage}W)`, cost: panelsCost },
+              { label: `Inverter (${(invW / 1000).toFixed(1)}kW)`, cost: inverterCost },
+              { label: `Battery (${batteryUnits} × ${matchedBattery?.capacityAh || 200}Ah)`, cost: batteryCost },
+              { label: "Accessories & Wiring", cost: accessoriesCost },
+              { label: "Installation Cost", cost: installationCost },
+            ].map(item => (
+              <div key={item.label} className="flex items-center justify-between py-2 px-3 bg-secondary/20 rounded-lg text-sm">
+                <span className="text-muted-foreground">{item.label}</span>
+                <span className="font-medium text-foreground">{naira(item.cost)}</span>
+              </div>
+            ))}
+            <div className="flex items-center justify-between py-3 px-4 bg-primary/10 border border-primary/20 rounded-xl text-sm">
+              <span className="font-bold text-foreground">Total Estimated Cost</span>
+              <span className="font-display text-xl font-bold text-primary">{naira(totalCost)}</span>
             </div>
           </div>
         </div>
 
-        {/* Hourly Consumption vs Solar */}
+        {/* ─── Solar Savings Calculator ─────────────────────── */}
+        <div>
+          <h5 className="font-display font-semibold text-foreground mb-3 flex items-center gap-2">
+            📊 Solar Savings Calculator
+          </h5>
+          <div className="grid sm:grid-cols-3 gap-3">
+            <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-4 text-center">
+              <Fuel className="w-5 h-5 text-destructive mx-auto mb-1" />
+              <p className="text-[10px] text-destructive/70 uppercase tracking-wider">Monthly Generator Cost</p>
+              <p className="font-display text-xl font-bold text-destructive">{naira(Math.round(monthlyFuelCost))}</p>
+              <p className="text-[10px] text-muted-foreground">{(monthlyKwh * dieselLitersPerKwh).toFixed(0)}L diesel/month</p>
+            </div>
+            <div className="bg-primary/10 border border-primary/20 rounded-xl p-4 text-center">
+              <TrendingUp className="w-5 h-5 text-primary mx-auto mb-1" />
+              <p className="text-[10px] text-primary/70 uppercase tracking-wider">Monthly Solar Savings</p>
+              <p className="font-display text-xl font-bold text-primary">{naira(Math.round(monthlySavings))}</p>
+              <p className="text-[10px] text-muted-foreground">{naira(Math.round(monthlySavings * 12))}/year</p>
+            </div>
+            <div className="bg-accent/10 border border-accent/20 rounded-xl p-4 text-center">
+              <Clock className="w-5 h-5 text-accent mx-auto mb-1" />
+              <p className="text-[10px] text-accent/70 uppercase tracking-wider">Return on Investment</p>
+              <p className="font-display text-xl font-bold text-accent">{roiYears} years</p>
+              <p className="text-[10px] text-muted-foreground">{roiMonths} months payback</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Charts */}
         <div>
           <p className="text-sm font-semibold text-foreground mb-3 text-center">Hourly Consumption vs Solar Generation</p>
           <ResponsiveContainer width="100%" height={280}>
@@ -226,70 +325,52 @@ const Dashboard = ({ appliances, config }: Props) => {
           </ResponsiveContainer>
         </div>
 
-        {/* Monthly Consumption */}
-        <div>
-          <p className="text-sm font-semibold text-foreground mb-3 text-center">Estimated Monthly Consumption</p>
-          <ResponsiveContainer width="100%" height={250}>
-            <BarChart data={monthlyData} barCategoryGap="20%">
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(160 6% 14%)" />
-              <XAxis dataKey="month" tick={axisTick} />
-              <YAxis tick={axisTick} unit=" kWh" />
-              <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => [`${value} kWh`, "Consumption"]} />
-              <Bar dataKey="kwh" name="Monthly kWh" radius={[4, 4, 0, 0]}>
-                {monthlyData.map((_, i) => (
-                  <Cell key={i} fill={`hsl(142, 72%, ${40 + (i % 3) * 8}%)`} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Original charts row */}
         <div className="grid md:grid-cols-2 gap-6">
           <div>
             <p className="text-sm font-semibold text-foreground mb-3 text-center">Energy Usage Breakdown</p>
             <ResponsiveContainer width="100%" height={250}>
               <PieChart>
-                <Pie
-                  data={energyBreakdown}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={90}
-                  innerRadius={45}
-                  strokeWidth={2}
-                  stroke="hsl(160 8% 7%)"
-                >
-                  {energyBreakdown.map((_, i) => (
-                    <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-                  ))}
+                <Pie data={energyBreakdown} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={90} innerRadius={45} strokeWidth={2} stroke="hsl(160 8% 7%)">
+                  {energyBreakdown.map((_, i) => <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
                 </Pie>
-                <Tooltip
-                  formatter={(value: number) => [`${Math.round(value / 1000)} kWh`, "Energy"]}
-                  contentStyle={chartTooltipStyle}
-                />
+                <Tooltip formatter={(value: number) => [`${Math.round(value / 1000)} kWh`, "Energy"]} contentStyle={chartTooltipStyle} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
               </PieChart>
             </ResponsiveContainer>
           </div>
-
           <div>
-            <p className="text-sm font-semibold text-foreground mb-3 text-center">Solar Generation vs Consumption</p>
+            <p className="text-sm font-semibold text-foreground mb-3 text-center">Monthly Consumption</p>
             <ResponsiveContainer width="100%" height={250}>
-              <BarChart data={genVsConsumption} barCategoryGap="30%">
-                <XAxis dataKey="name" tick={axisTick} />
+              <BarChart data={monthlyData} barCategoryGap="20%">
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(160 6% 14%)" />
+                <XAxis dataKey="month" tick={axisTick} />
                 <YAxis tick={axisTick} unit=" kWh" />
-                <Tooltip contentStyle={chartTooltipStyle} />
-                <Bar dataKey="value" radius={[6, 6, 0, 0]}>
-                  <Cell fill="hsl(142, 72%, 50%)" />
-                  <Cell fill="hsl(172, 66%, 50%)" />
+                <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => [`${value} kWh`, "Consumption"]} />
+                <Bar dataKey="kwh" name="Monthly kWh" radius={[4, 4, 0, 0]}>
+                  {monthlyData.map((_, i) => <Cell key={i} fill={`hsl(142, 72%, ${40 + (i % 3) * 8}%)`} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
+
+        {/* CeeSol branding footer */}
+        <div className="text-center pt-4 border-t border-border">
+          <p className="text-xs text-muted-foreground">Generated by <span className="text-primary font-semibold">CeeSol Solar Calculator</span></p>
+          <p className="text-[10px] text-muted-foreground">Engineer: Engr Asaolu Emmanuel | Ceejay Solar</p>
+        </div>
       </div>
+
+      {/* Get Solar Quote button at bottom */}
+      <div className="text-center">
+        <button onClick={() => setShowQuote(true)}
+          className="bg-gradient-solar text-primary-foreground px-8 py-4 rounded-xl font-semibold text-lg hover:opacity-90 glow-green inline-flex items-center gap-2">
+          <FileText className="w-5 h-5" /> Get Your Solar Quote
+        </button>
+        <p className="text-xs text-muted-foreground mt-2">Receive a professional solar system report via email</p>
+      </div>
+
+      <QuoteForm isOpen={showQuote} onClose={() => setShowQuote(false)} appliances={appliances} config={config} />
     </div>
   );
 };
