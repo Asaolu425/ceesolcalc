@@ -1,6 +1,6 @@
-import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, batteryStorageKwh, backupTime, solarSizeRequired, panelsRequired, solarDailyProduction, solarRechargeTime, getSystemWarnings } from "@/lib/solar-calculations";
+import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, batteryStorageKwh, backupTime, solarSizeRequired, panelsRequired, solarDailyProduction, solarRechargeTime, getSystemWarnings, generateHourlyConsumption, generateMonthlyConsumption } from "@/lib/solar-calculations";
 import { AlertTriangle, AlertCircle, CheckCircle2, Cpu, Battery, Sun, Zap, Download } from "lucide-react";
-import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, AreaChart, Area, CartesianGrid, LineChart, Line } from "recharts";
 import html2canvas from "html2canvas";
 import { useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -20,6 +20,16 @@ const CHART_COLORS = [
   "hsl(330, 55%, 50%)",
   "hsl(50, 80%, 50%)",
 ];
+
+const chartTooltipStyle = {
+  borderRadius: 8,
+  fontSize: 12,
+  background: "hsl(160 8% 10%)",
+  border: "1px solid hsl(160 6% 18%)",
+  color: "hsl(0 0% 90%)",
+};
+
+const axisTick = { fontSize: 11, fill: "hsl(160 5% 50%)" };
 
 const Dashboard = ({ appliances, config }: Props) => {
   const dashRef = useRef<HTMLDivElement>(null);
@@ -41,6 +51,7 @@ const Dashboard = ({ appliances, config }: Props) => {
   const backupH = backupTime(batAh, config.voltage, config.batteryType, load);
   const warnings = getSystemWarnings(appliances, config);
 
+  // Chart data
   const energyBreakdown = appliances
     .filter((a) => a.watts > 0 && a.hoursPerDay > 0)
     .map((a) => ({
@@ -51,9 +62,24 @@ const Dashboard = ({ appliances, config }: Props) => {
     .slice(0, 8);
 
   const genVsConsumption = [
-    { name: "Solar Production", value: Math.round(solarProd / 1000 * 10) / 10 },
-    { name: "Daily Consumption", value: Math.round(dailyKwh * 10) / 10 },
+    { name: "Solar Production", value: Math.round(solarProd / 1000) },
+    { name: "Daily Consumption", value: Math.round(dailyKwh) },
   ];
+
+  const hourlyData = generateHourlyConsumption(appliances);
+  const monthlyData = generateMonthlyConsumption(dailyKwh);
+
+  // Solar generation overlay on hourly chart
+  const hourlyWithSolar = hourlyData.map((h, i) => {
+    // Simple bell curve for solar production (6am-6pm peak at noon)
+    const hour = i;
+    let solarFactor = 0;
+    if (hour >= 6 && hour <= 18) {
+      solarFactor = Math.sin(((hour - 6) / 12) * Math.PI);
+    }
+    const solarOutput = Math.round((actualSolarW * solarFactor * config.peakSunHours) / 12);
+    return { ...h, solar: solarOutput };
+  });
 
   const handleExport = async () => {
     if (!dashRef.current) return;
@@ -126,7 +152,7 @@ const Dashboard = ({ appliances, config }: Props) => {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {[
             { icon: Zap, label: "Total Load", value: `${load.toLocaleString()} W` },
-            { icon: Zap, label: "Daily Energy", value: `${dailyKwh.toFixed(1)} kWh` },
+            { icon: Zap, label: "Daily Energy", value: `${Math.round(dailyKwh)} kWh` },
             { icon: Cpu, label: "Inverter", value: `${(invW / 1000).toFixed(1)} kW`, sub: `${invKva} kVA` },
             { icon: Battery, label: "Battery", value: `${batAh} Ah`, sub: `${config.voltage}V ${config.batteryType}` },
             { icon: Sun, label: "Solar Array", value: `${actualSolarW.toLocaleString()} W`, sub: `${numPanels} × ${config.panelWattage}W` },
@@ -164,7 +190,7 @@ const Dashboard = ({ appliances, config }: Props) => {
               </p>
               <p className="text-foreground">
                 <span className="text-muted-foreground">Daily Solar Output:</span>{" "}
-                <span className="font-medium">{(solarProd / 1000).toFixed(1)} kWh</span>
+                <span className="font-medium">{Math.round(solarProd / 1000)} kWh</span>
               </p>
               <p className="text-foreground">
                 <span className="text-muted-foreground">Battery Storage:</span>{" "}
@@ -174,7 +200,51 @@ const Dashboard = ({ appliances, config }: Props) => {
           </div>
         </div>
 
-        {/* Charts */}
+        {/* Hourly Consumption vs Solar */}
+        <div>
+          <p className="text-sm font-semibold text-foreground mb-3 text-center">Hourly Consumption vs Solar Generation</p>
+          <ResponsiveContainer width="100%" height={280}>
+            <AreaChart data={hourlyWithSolar}>
+              <defs>
+                <linearGradient id="consumptionGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="hsl(200, 70%, 50%)" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="hsl(200, 70%, 50%)" stopOpacity={0} />
+                </linearGradient>
+                <linearGradient id="solarGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="hsl(142, 72%, 50%)" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="hsl(142, 72%, 50%)" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(160 6% 14%)" />
+              <XAxis dataKey="hour" tick={axisTick} interval={2} />
+              <YAxis tick={axisTick} unit=" W" />
+              <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number, name: string) => [`${value} W`, name === "watts" ? "Consumption" : "Solar"]} />
+              <Area type="monotone" dataKey="watts" name="Consumption" stroke="hsl(200, 70%, 50%)" fill="url(#consumptionGradient)" strokeWidth={2} />
+              <Area type="monotone" dataKey="solar" name="Solar Output" stroke="hsl(142, 72%, 50%)" fill="url(#solarGradient)" strokeWidth={2} />
+              <Legend wrapperStyle={{ fontSize: 11 }} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Monthly Consumption */}
+        <div>
+          <p className="text-sm font-semibold text-foreground mb-3 text-center">Estimated Monthly Consumption</p>
+          <ResponsiveContainer width="100%" height={250}>
+            <BarChart data={monthlyData} barCategoryGap="20%">
+              <CartesianGrid strokeDasharray="3 3" stroke="hsl(160 6% 14%)" />
+              <XAxis dataKey="month" tick={axisTick} />
+              <YAxis tick={axisTick} unit=" kWh" />
+              <Tooltip contentStyle={chartTooltipStyle} formatter={(value: number) => [`${value} kWh`, "Consumption"]} />
+              <Bar dataKey="kwh" name="Monthly kWh" radius={[4, 4, 0, 0]}>
+                {monthlyData.map((_, i) => (
+                  <Cell key={i} fill={`hsl(142, 72%, ${40 + (i % 3) * 8}%)`} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Original charts row */}
         <div className="grid md:grid-cols-2 gap-6">
           <div>
             <p className="text-sm font-semibold text-foreground mb-3 text-center">Energy Usage Breakdown</p>
@@ -196,8 +266,8 @@ const Dashboard = ({ appliances, config }: Props) => {
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(value: number) => [`${(value / 1000).toFixed(2)} kWh`, "Energy"]}
-                  contentStyle={{ borderRadius: 8, fontSize: 12, background: "hsl(160 8% 10%)", border: "1px solid hsl(160 6% 18%)", color: "hsl(0 0% 90%)" }}
+                  formatter={(value: number) => [`${Math.round(value / 1000)} kWh`, "Energy"]}
+                  contentStyle={chartTooltipStyle}
                 />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
               </PieChart>
@@ -208,9 +278,9 @@ const Dashboard = ({ appliances, config }: Props) => {
             <p className="text-sm font-semibold text-foreground mb-3 text-center">Solar Generation vs Consumption</p>
             <ResponsiveContainer width="100%" height={250}>
               <BarChart data={genVsConsumption} barCategoryGap="30%">
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill: "hsl(160 5% 50%)" }} />
-                <YAxis tick={{ fontSize: 11, fill: "hsl(160 5% 50%)" }} unit=" kWh" />
-                <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12, background: "hsl(160 8% 10%)", border: "1px solid hsl(160 6% 18%)", color: "hsl(0 0% 90%)" }} />
+                <XAxis dataKey="name" tick={axisTick} />
+                <YAxis tick={axisTick} unit=" kWh" />
+                <Tooltip contentStyle={chartTooltipStyle} />
                 <Bar dataKey="value" radius={[6, 6, 0, 0]}>
                   <Cell fill="hsl(142, 72%, 50%)" />
                   <Cell fill="hsl(172, 66%, 50%)" />
