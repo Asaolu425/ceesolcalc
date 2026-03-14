@@ -1198,7 +1198,11 @@ const VisualDesigner = ({ appliances, config }: Props) => {
                 className="bg-secondary border border-border rounded-lg px-2 py-1 text-xs text-foreground w-16" />
             </div>
             <button onClick={autoFillPanels} className="flex items-center gap-1 bg-primary/10 border border-primary/20 text-primary rounded-lg px-2 py-1 text-xs font-medium hover:bg-primary/20">
-              <Grid3X3 className="w-3 h-3" /> Auto-Fill
+              <Grid3X3 className="w-3 h-3" /> Auto-Fill Panels
+            </button>
+            <button onClick={regenerateDesign} disabled={appliances.length === 0}
+              className="flex items-center gap-1 bg-accent/10 border border-accent/20 text-accent-foreground rounded-lg px-2 py-1 text-xs font-medium hover:bg-accent/20 disabled:opacity-40">
+              <RefreshCw className="w-3 h-3" /> Regenerate Design
             </button>
             <button onClick={clearAll} className="flex items-center gap-1 bg-destructive/10 border border-destructive/20 text-destructive rounded-lg px-2 py-1 text-xs font-medium hover:bg-destructive/20">
               <Trash2 className="w-3 h-3" /> Clear
