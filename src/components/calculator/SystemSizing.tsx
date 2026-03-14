@@ -1,5 +1,7 @@
+import { useState, useEffect } from "react";
 import { Appliance, SystemConfig, SystemVoltage, BatteryType, totalRunningLoad, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, batteryStorageKwh, backupTime, solarSizeRequired, panelsRequired, solarDailyProduction, solarRechargeTime } from "@/lib/solar-calculations";
-import { Cpu, Battery, Sun, Clock } from "lucide-react";
+import { NIGERIA_SOLAR_DATA, findNearestState, type NigeriaStateData } from "@/lib/nigeria-solar-data";
+import { Cpu, Battery, Sun, Clock, MapPin, Locate } from "lucide-react";
 
 interface Props {
   appliances: Appliance[];
@@ -52,6 +54,60 @@ const ResultCard = ({ icon: Icon, label, value, sub }: { icon: React.ElementType
 );
 
 const SystemSizing = ({ appliances, config, setConfig }: Props) => {
+  const [detectedState, setDetectedState] = useState<NigeriaStateData | null>(null);
+  const [selectedState, setSelectedState] = useState<string>("");
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState<string>("");
+
+  const detectLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationError("Geolocation not supported by your browser");
+      return;
+    }
+
+    setLocating(true);
+    setLocationError("");
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        const nearest = findNearestState(latitude, longitude);
+        if (nearest) {
+          setDetectedState(nearest);
+          setSelectedState(nearest.state);
+          setConfig({ ...config, peakSunHours: nearest.peakSunHours });
+        } else {
+          setLocationError("Location detected is outside Nigeria. Select a state manually.");
+        }
+        setLocating(false);
+      },
+      (error) => {
+        setLocationError(
+          error.code === 1
+            ? "Location access denied. Please select a state manually."
+            : "Could not detect location. Please select a state manually."
+        );
+        setLocating(false);
+      },
+      { enableHighAccuracy: false, timeout: 10000 }
+    );
+  };
+
+  const handleStateChange = (stateName: string) => {
+    setSelectedState(stateName);
+    const stateData = NIGERIA_SOLAR_DATA.find((s) => s.state === stateName);
+    if (stateData) {
+      setConfig({ ...config, peakSunHours: stateData.peakSunHours });
+    }
+  };
+
+  // Auto-detect on mount
+  useEffect(() => {
+    if (!detectedState && !selectedState) {
+      detectLocation();
+    }
+  }, []);
+
   const load = totalRunningLoad(appliances);
   const daily = totalDailyEnergy(appliances);
   const invW = recommendedInverterW(appliances);
@@ -65,9 +121,17 @@ const SystemSizing = ({ appliances, config, setConfig }: Props) => {
   const solarProd = solarDailyProduction(actualSolarW, config.peakSunHours);
   const rechargeH = solarRechargeTime(batEnergyWh, actualSolarW);
 
-  // Backup simulator
   const manualBatWh = config.manualBatteryAh * config.manualBatteryVoltage;
   const manualBackup = backupTime(config.manualBatteryAh, config.manualBatteryVoltage, config.batteryType, load);
+
+  // Sorted states for dropdown
+  const stateOptions = NIGERIA_SOLAR_DATA
+    .slice()
+    .sort((a, b) => a.state.localeCompare(b.state))
+    .map((s) => ({
+      label: `${s.state} — ${s.peakSunHours}h (${s.zone})`,
+      value: s.state,
+    }));
 
   return (
     <div className="space-y-8">
@@ -135,7 +199,7 @@ const SystemSizing = ({ appliances, config, setConfig }: Props) => {
             ]}
             onChange={(v) => setConfig({ ...config, manualBatteryVoltage: Number(v) as SystemVoltage })}
           />
-          <ResultCard icon={Clock} label="Estimated Backup" value={`${manualBackup} hrs`} sub={`${(manualBatWh / 1000).toFixed(1)} kWh total`} />
+          <ResultCard icon={Clock} label="Estimated Backup" value={`${manualBackup} hrs`} sub={`${Math.round(manualBatWh / 1000)} kWh total`} />
         </div>
       </div>
 
@@ -144,8 +208,78 @@ const SystemSizing = ({ appliances, config, setConfig }: Props) => {
         <h3 className="font-display text-lg font-semibold text-foreground flex items-center gap-2 mb-4">
           <Sun className="w-5 h-5 text-primary" /> Solar Panel Sizing
         </h3>
+
+        {/* Location-based Peak Sun Hours */}
+        <div className="bg-secondary/50 border border-border rounded-xl p-5 mb-5">
+          <div className="flex items-center gap-2 mb-3">
+            <MapPin className="w-4 h-4 text-primary" />
+            <p className="text-sm font-semibold text-foreground">Location & Peak Sun Hours (Nigeria)</p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4 mb-3">
+            <div>
+              <label className="text-xs text-muted-foreground uppercase tracking-wider block mb-1.5">Select State</label>
+              <select
+                value={selectedState}
+                onChange={(e) => handleStateChange(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm"
+              >
+                <option value="">— Select a state —</option>
+                {stateOptions.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="text-xs text-muted-foreground uppercase tracking-wider block mb-1.5">Or detect automatically</label>
+              <button
+                onClick={detectLocation}
+                disabled={locating}
+                className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-primary/20 bg-primary/5 text-primary text-sm font-medium hover:bg-primary/10 transition-colors disabled:opacity-50"
+              >
+                <Locate className={`w-4 h-4 ${locating ? "animate-spin" : ""}`} />
+                {locating ? "Detecting..." : "Detect My Location"}
+              </button>
+            </div>
+          </div>
+
+          {/* Detection result */}
+          {detectedState && (
+            <div className="flex items-center gap-2 p-2.5 rounded-lg bg-primary/10 border border-primary/20 text-sm">
+              <MapPin className="w-4 h-4 text-primary shrink-0" />
+              <span className="text-foreground">
+                Detected: <span className="font-semibold text-primary">{detectedState.state}</span> ({detectedState.zone}) — <span className="font-semibold">{detectedState.peakSunHours}h</span> peak sun
+              </span>
+            </div>
+          )}
+
+          {locationError && (
+            <p className="text-xs text-destructive mt-2">{locationError}</p>
+          )}
+
+          {selectedState && (
+            <div className="mt-3 grid grid-cols-3 gap-3">
+              <div className="text-center">
+                <p className="text-[10px] text-muted-foreground uppercase">State</p>
+                <p className="font-display text-sm font-bold text-foreground">{selectedState}</p>
+              </div>
+              <div className="text-center">
+                <p className="text-[10px] text-muted-foreground uppercase">Zone</p>
+                <p className="font-display text-sm font-bold text-foreground">
+                  {NIGERIA_SOLAR_DATA.find((s) => s.state === selectedState)?.zone}
+                </p>
+              </div>
+              <div className="text-center">
+                <p className="text-[10px] text-muted-foreground uppercase">Peak Sun Hours</p>
+                <p className="font-display text-sm font-bold text-primary">{config.peakSunHours}h/day</p>
+              </div>
+            </div>
+          )}
+        </div>
+
         <div className="grid sm:grid-cols-2 gap-4 mb-5">
-          <NumberField label="Peak Sun Hours" value={config.peakSunHours} min={1} max={10} step={0.5} unit="hrs" onChange={(v) => setConfig({ ...config, peakSunHours: v })} />
+          <NumberField label="Peak Sun Hours" value={config.peakSunHours} min={1} max={10} step={0.1} unit="hrs" onChange={(v) => setConfig({ ...config, peakSunHours: v })} />
           <NumberField label="Panel Wattage" value={config.panelWattage} min={50} max={1000} unit="W" onChange={(v) => setConfig({ ...config, panelWattage: v })} />
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
