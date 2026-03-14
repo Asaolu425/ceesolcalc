@@ -1260,7 +1260,7 @@ const VisualDesigner = ({ appliances, config }: Props) => {
               onWheel={handleWheel}
             >
               <svg ref={svgRef} width="100%" height="100%"
-                viewBox={`0 0 ${roofWidthPx + 60} ${roofHeightPx + 60}`}
+                viewBox={`0 0 ${roofWidthPx + 60} ${roofHeightPx + 420}`}
                 style={{ transform: `scale(${zoom}) translate(${pan.x / zoom}px,${pan.y / zoom}px)`, transformOrigin: "0 0" }}>
                 <defs>
                   <RoofPattern type={roof.type} />
@@ -1268,7 +1268,7 @@ const VisualDesigner = ({ appliances, config }: Props) => {
                     <path d={`M${GRID_SIZE} 0L0 0 0 ${GRID_SIZE}`} fill="none" stroke="hsl(160 6% 20%)" strokeWidth=".5" opacity=".4" />
                   </pattern>
                 </defs>
-                <rect width={roofWidthPx + 60} height={roofHeightPx + 60} fill="hsl(160 10% 5%)" />
+                <rect width={roofWidthPx + 60} height={roofHeightPx + 420} fill="hsl(160 10% 5%)" />
                 <g transform="translate(30,30)">
                   <rect width={roofWidthPx} height={roofHeightPx} fill="url(#roofPattern)" rx={4} />
                   <rect width={roofWidthPx} height={roofHeightPx} fill="none" stroke="hsl(160 6% 25%)" strokeWidth={2} rx={4} />
@@ -1282,6 +1282,9 @@ const VisualDesigner = ({ appliances, config }: Props) => {
                     <line x1={PIXELS_PER_METER} y1={-3} x2={PIXELS_PER_METER} y2={3} stroke="hsl(160 5% 50%)" strokeWidth={1.5} />
                     <text x={PIXELS_PER_METER / 2} y={12} textAnchor="middle" fill="hsl(160 5% 50%)" fontSize={9} fontFamily="Inter">1 meter</text>
                   </g>
+                  {/* Wiring layer (behind components) */}
+                  {showWiring && <WiringLayer components={components} />}
+                  {/* Components */}
                   {components.map(comp => (
                     <ComponentShape key={comp.id} comp={comp} selected={comp.id === selectedId}
                       onMouseDown={e => handleComponentMouseDown(e, comp)}
