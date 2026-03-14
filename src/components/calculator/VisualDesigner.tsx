@@ -5,8 +5,10 @@ import {
   Sun, Cpu, Battery, Cable, MousePointer2, Hand, Plus,
   Square, Maximize2, Lock, Unlock, Eye, EyeOff, Layers, Copy,
   Save, FolderOpen, Share2, FileText, Presentation, List,
-  CircuitBoard, Gauge, Shield, Ruler
+  CircuitBoard, Gauge, Shield, Ruler, Move, Box
 } from "lucide-react";
+import { lazy } from "react";
+const ThreeDView = lazy(() => import("./ThreeDView"));
 import { SOLAR_PANELS, INVERTERS, BATTERIES, type SolarPanel, type Inverter } from "@/lib/solar-equipment";
 import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy } from "@/lib/solar-calculations";
 import { supabase } from "@/integrations/supabase/client";
