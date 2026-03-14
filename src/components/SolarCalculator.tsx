@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Calculator, Zap, DollarSign, Leaf } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const SolarCalculator = () => {
   const [bill, setBill] = useState(150);
