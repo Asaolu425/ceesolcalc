@@ -8,6 +8,17 @@ import {
 } from "lucide-react";
 import { SOLAR_PANELS, INVERTERS, BATTERIES, type SolarPanel } from "@/lib/solar-equipment";
 import { Appliance, SystemConfig } from "@/lib/solar-calculations";
+import solarPanelImg from "@/assets/designer/solar-panel.png";
+import inverterImg from "@/assets/designer/inverter.png";
+import batteryImg from "@/assets/designer/battery.png";
+import junctionBoxImg from "@/assets/designer/junction-box.png";
+
+const COMPONENT_IMAGES: Record<string, string> = {
+  panel: solarPanelImg,
+  inverter: inverterImg,
+  battery: batteryImg,
+  "junction-box": junctionBoxImg,
+};
 
 // ─── Types ──────────────────────────────────────────────────────
 interface Point { x: number; y: number }
