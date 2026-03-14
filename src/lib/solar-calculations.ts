@@ -39,6 +39,9 @@ export const DEFAULT_CONFIG: SystemConfig = {
   electricityCostPerKwh: 0.15,
 };
 
+/** Consistent 20% safety buffer applied across all sizing calculations */
+const BUFFER = 1.2;
+
 export const APPLIANCE_PRESETS: Omit<Appliance, "id">[] = [
   { name: "LED Bulb", quantity: 5, watts: 10, hoursPerDay: 6 },
   { name: "Ceiling Fan", quantity: 3, watts: 75, hoursPerDay: 8 },
@@ -73,16 +76,19 @@ export function peakLoad(appliances: Appliance[]): number {
   return totalRunningLoad(appliances);
 }
 
+/** Inverter: 20% buffer, rounded up to nearest 100W for standard sizing */
 export function recommendedInverterW(appliances: Appliance[]): number {
-  return Math.ceil(peakLoad(appliances) * 1.25);
+  const raw = Math.ceil(peakLoad(appliances) * BUFFER);
+  return Math.ceil(raw / 100) * 100;
 }
 
 export function inverterKva(watts: number): number {
-  return Math.round((watts / 0.8) * 10) / 10;
+  return Math.round(watts / 0.8);
 }
 
+/** Battery energy: 20% buffer on load × backup hours */
 export function batteryEnergyWh(load: number, backupHours: number): number {
-  return load * backupHours;
+  return Math.round(load * backupHours * BUFFER);
 }
 
 export function batteryCapacityAh(
@@ -95,7 +101,7 @@ export function batteryCapacityAh(
 }
 
 export function batteryStorageKwh(ah: number, voltage: SystemVoltage): number {
-  return Math.round((ah * voltage) / 100) / 10;
+  return Math.round((ah * voltage) / 1000);
 }
 
 export function backupTime(
@@ -107,12 +113,13 @@ export function backupTime(
   if (loadW === 0) return 0;
   const energyWh = batteryAh * voltage;
   const usable = batteryType === "lithium" ? energyWh * 0.9 : energyWh * 0.5;
-  return Math.round((usable / loadW) * 10) / 10;
+  return Math.round(usable / loadW);
 }
 
+/** Solar array: 20% buffer on (daily energy / sun hours) */
 export function solarSizeRequired(dailyEnergyWh: number, sunHours: number): number {
   if (sunHours === 0) return 0;
-  return Math.ceil((dailyEnergyWh / sunHours) * 1.3); // 30% loss factor
+  return Math.ceil((dailyEnergyWh / sunHours) * BUFFER);
 }
 
 export function panelsRequired(solarSizeW: number, panelWattage: number): number {
@@ -121,12 +128,12 @@ export function panelsRequired(solarSizeW: number, panelWattage: number): number
 }
 
 export function solarDailyProduction(arraySizeW: number, sunHours: number): number {
-  return arraySizeW * sunHours;
+  return Math.round(arraySizeW * sunHours);
 }
 
 export function solarRechargeTime(batteryWh: number, arraySizeW: number): number {
   if (arraySizeW === 0) return 0;
-  return Math.round((batteryWh / arraySizeW) * 10) / 10;
+  return Math.round(batteryWh / arraySizeW);
 }
 
 export function recommendedCableSize(amps: number): { mm2: number; awg: string } {
@@ -189,6 +196,41 @@ export function getSystemWarnings(
   }
 
   return warnings;
+}
+
+/** Generate simulated hourly consumption profile based on appliance usage patterns */
+export function generateHourlyConsumption(appliances: Appliance[]): { hour: string; watts: number }[] {
+  // Usage probability by hour (0-23) — simulates typical residential patterns
+  const hourlyProfile = [
+    0.15, 0.10, 0.10, 0.10, 0.10, 0.20, // 0-5: night/early
+    0.45, 0.70, 0.65, 0.50, 0.45, 0.50, // 6-11: morning
+    0.55, 0.50, 0.45, 0.50, 0.60, 0.80, // 12-17: afternoon
+    0.95, 1.00, 0.90, 0.70, 0.45, 0.25, // 18-23: evening peak
+  ];
+
+  return hourlyProfile.map((factor, i) => {
+    const totalW = appliances.reduce((sum, a) => {
+      const isAlwaysOn = a.hoursPerDay >= 20;
+      const usageFactor = isAlwaysOn ? 1 : factor;
+      return sum + a.quantity * a.watts * usageFactor;
+    }, 0);
+
+    const hour = i.toString().padStart(2, "0") + ":00";
+    return { hour, watts: Math.round(totalW) };
+  });
+}
+
+/** Generate monthly consumption estimate */
+export function generateMonthlyConsumption(dailyKwh: number): { month: string; kwh: number }[] {
+  // Seasonal variation factors (higher in summer due to cooling)
+  const monthFactors = [0.85, 0.82, 0.88, 0.92, 1.0, 1.10, 1.18, 1.15, 1.05, 0.95, 0.88, 0.85];
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+  return months.map((month, i) => ({
+    month,
+    kwh: Math.round(dailyKwh * daysInMonth[i] * monthFactors[i]),
+  }));
 }
 
 let _idCounter = 0;
