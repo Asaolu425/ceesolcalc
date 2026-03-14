@@ -14,8 +14,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ["Space Grotesk", "sans-serif"],
-        body: ["DM Sans", "sans-serif"],
+        display: ["Outfit", "sans-serif"],
+        body: ["Inter", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -51,12 +51,12 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        solar: {
-          warm: "hsl(var(--solar-warm))",
-          deep: "hsl(var(--solar-deep))",
-          sky: "hsl(var(--solar-sky))",
-          leaf: "hsl(var(--solar-leaf))",
-          glow: "hsl(var(--solar-glow))",
+        energy: {
+          green: "hsl(var(--energy-green))",
+          glow: "hsl(var(--energy-glow))",
+          deep: "hsl(var(--energy-deep))",
+          surface: "hsl(var(--energy-surface))",
+          cyan: "hsl(var(--energy-cyan))",
         },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
@@ -88,8 +88,12 @@ export default {
           "50%": { transform: "translateY(-10px)" },
         },
         "pulse-glow": {
-          "0%, 100%": { opacity: "1" },
-          "50%": { opacity: "0.6" },
+          "0%, 100%": { opacity: "1", boxShadow: "0 0 20px hsl(142 72% 50% / 0.3)" },
+          "50%": { opacity: "0.8", boxShadow: "0 0 40px hsl(142 72% 50% / 0.15)" },
+        },
+        "shimmer": {
+          "0%": { backgroundPosition: "-200% 0" },
+          "100%": { backgroundPosition: "200% 0" },
         },
       },
       animation: {
@@ -97,6 +101,7 @@ export default {
         "accordion-up": "accordion-up 0.2s ease-out",
         "float": "float 6s ease-in-out infinite",
         "pulse-glow": "pulse-glow 3s ease-in-out infinite",
+        "shimmer": "shimmer 3s ease-in-out infinite",
       },
     },
   },

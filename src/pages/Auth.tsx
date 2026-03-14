@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Sun, Mail, Lock, User, Building2, Phone, ArrowRight, Eye, EyeOff } from "lucide-react";
+import { Mail, Lock, User, Building2, Phone, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
@@ -74,7 +74,7 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-deep flex items-center justify-center p-4">
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -85,17 +85,17 @@ const Auth = () => {
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-3 mb-3">
             <img src={logo} alt="Ceejay Solar" className="h-14 w-14 object-contain" />
-            <span className="font-display text-2xl font-bold text-secondary-foreground">
-              Ceejay <span className="text-primary">Solar</span>
+            <span className="font-display text-2xl font-bold text-foreground">
+              Ceejay <span className="text-gradient-solar">Solar</span>
             </span>
           </div>
-          <p className="text-secondary-foreground/60 text-sm">
+          <p className="text-muted-foreground text-sm">
             {isLogin ? "Sign in to access the Solar Design Calculator" : "Create an account to get started"}
           </p>
         </div>
 
         {/* Form */}
-        <div className="bg-card rounded-2xl border border-border p-8 shadow-xl">
+        <div className="bg-card rounded-2xl border border-border p-8">
           <h2 className="font-display text-xl font-bold text-foreground mb-6 text-center">
             {isLogin ? "Welcome Back" : "Create Account"}
           </h2>
@@ -192,7 +192,7 @@ const Auth = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-gradient-solar text-primary-foreground py-3 rounded-lg font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity disabled:opacity-50"
+              className="w-full bg-gradient-solar text-primary-foreground py-3 rounded-lg font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-all glow-green-sm disabled:opacity-50"
             >
               {loading ? (
                 <div className="w-5 h-5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
@@ -217,7 +217,7 @@ const Auth = () => {
 
         {/* Back to home */}
         <div className="text-center mt-6">
-          <a href="/" className="text-sm text-secondary-foreground/50 hover:text-secondary-foreground/80 transition-colors">
+          <a href="/" className="text-sm text-muted-foreground hover:text-primary transition-colors">
             ← Back to Ceejay Solar Home
           </a>
         </div>

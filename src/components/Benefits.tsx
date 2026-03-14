@@ -48,7 +48,7 @@ const benefits = [
 
 const Benefits = () => {
   return (
-    <section id="benefits" className="py-24 bg-gradient-deep text-secondary-foreground">
+    <section id="benefits" className="py-24 bg-background">
       <div className="container mx-auto px-4 md:px-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -58,10 +58,10 @@ const Benefits = () => {
           className="text-center mb-16"
         >
           <span className="text-sm font-semibold text-primary uppercase tracking-wider">Why Go Solar</span>
-          <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold mt-3 mb-4">
+          <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mt-3 mb-4">
             Benefits of <span className="text-gradient-solar">Solar Energy</span>
           </h2>
-          <p className="text-secondary-foreground/60 text-lg max-w-2xl mx-auto">
+          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
             Switching to solar isn't just good for the planet — it's a smart financial decision
           </p>
         </motion.div>
@@ -74,19 +74,19 @@ const Benefits = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: i * 0.1 }}
-              className="bg-secondary-foreground/5 border border-secondary-foreground/10 rounded-xl p-7 hover:bg-secondary-foreground/10 transition-colors"
+              className="bg-card border border-border rounded-xl p-7 hover:border-primary/20 transition-all duration-300"
             >
               <div className="flex items-start justify-between mb-4">
-                <div className="w-11 h-11 rounded-lg bg-primary/15 flex items-center justify-center">
+                <div className="w-11 h-11 rounded-lg bg-primary/10 flex items-center justify-center">
                   <benefit.icon className="w-5 h-5 text-primary" />
                 </div>
                 <div className="text-right">
                   <p className="font-display text-2xl font-bold text-primary">{benefit.stat}</p>
-                  <p className="text-xs text-secondary-foreground/50">{benefit.statLabel}</p>
+                  <p className="text-xs text-muted-foreground">{benefit.statLabel}</p>
                 </div>
               </div>
-              <h3 className="font-display text-lg font-semibold mb-2">{benefit.title}</h3>
-              <p className="text-sm text-secondary-foreground/60 leading-relaxed">{benefit.description}</p>
+              <h3 className="font-display text-lg font-semibold text-foreground mb-2">{benefit.title}</h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">{benefit.description}</p>
             </motion.div>
           ))}
         </div>

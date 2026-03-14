@@ -12,7 +12,7 @@ const highlights = [
 
 const About = () => {
   return (
-    <section id="about" className="py-24 bg-muted/50">
+    <section id="about" className="py-24 bg-secondary/50">
       <div className="container mx-auto px-4 md:px-8">
         <div className="grid lg:grid-cols-2 gap-16 items-center">
           <motion.div
@@ -41,7 +41,7 @@ const About = () => {
             <div className="grid sm:grid-cols-2 gap-3">
               {highlights.map((item) => (
                 <div key={item} className="flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-accent mt-0.5 shrink-0" />
+                  <CheckCircle2 className="w-5 h-5 text-primary mt-0.5 shrink-0" />
                   <span className="text-sm text-foreground">{item}</span>
                 </div>
               ))}
@@ -55,7 +55,7 @@ const About = () => {
             transition={{ duration: 0.6 }}
             className="relative"
           >
-            <div className="bg-gradient-solar rounded-2xl p-1">
+            <div className="bg-gradient-solar rounded-2xl p-[1px] glow-green">
               <div className="bg-card rounded-xl p-8 sm:p-12">
                 <div className="grid grid-cols-2 gap-8">
                   {[
@@ -75,8 +75,8 @@ const About = () => {
               </div>
             </div>
             {/* Floating decoration */}
-            <div className="absolute -top-4 -right-4 w-24 h-24 bg-primary/10 rounded-full animate-float" />
-            <div className="absolute -bottom-6 -left-6 w-16 h-16 bg-accent/10 rounded-full animate-float" style={{ animationDelay: "2s" }} />
+            <div className="absolute -top-4 -right-4 w-24 h-24 bg-primary/5 border border-primary/10 rounded-full animate-float" />
+            <div className="absolute -bottom-6 -left-6 w-16 h-16 bg-accent/5 border border-accent/10 rounded-full animate-float" style={{ animationDelay: "2s" }} />
           </motion.div>
         </div>
       </div>

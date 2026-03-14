@@ -22,7 +22,7 @@ const Contact = () => {
   };
 
   return (
-    <section id="contact" className="py-24 bg-muted/50">
+    <section id="contact" className="py-24 bg-background">
       <div className="container mx-auto px-4 md:px-8">
         <div className="grid lg:grid-cols-2 gap-16">
           <motion.div
@@ -68,7 +68,7 @@ const Contact = () => {
           >
             <form
               onSubmit={handleSubmit}
-              className="bg-card rounded-xl p-8 border border-border shadow-sm"
+              className="bg-card rounded-xl p-8 border border-border"
             >
               <h3 className="font-display text-xl font-semibold text-foreground mb-6">
                 Get Your Free Quote
@@ -120,7 +120,7 @@ const Contact = () => {
                 </div>
                 <button
                   type="submit"
-                  className="w-full bg-gradient-solar text-primary-foreground px-6 py-3.5 rounded-lg font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
+                  className="w-full bg-gradient-solar text-primary-foreground px-6 py-3.5 rounded-lg font-semibold flex items-center justify-center gap-2 hover:opacity-90 transition-all glow-green-sm"
                 >
                   Send Message <Send className="w-4 h-4" />
                 </button>

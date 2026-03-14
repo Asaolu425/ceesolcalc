@@ -24,7 +24,7 @@ const testimonials = [
 
 const Testimonials = () => {
   return (
-    <section id="testimonials" className="py-24 bg-background">
+    <section id="testimonials" className="py-24 bg-secondary/50">
       <div className="container mx-auto px-4 md:px-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -50,9 +50,9 @@ const Testimonials = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: i * 0.15 }}
-              className="bg-card rounded-xl p-8 border border-border relative"
+              className="bg-card rounded-xl p-8 border border-border relative hover:border-primary/20 transition-all duration-300"
             >
-              <Quote className="w-10 h-10 text-primary/15 absolute top-6 right-6" />
+              <Quote className="w-10 h-10 text-primary/10 absolute top-6 right-6" />
               <div className="flex gap-1 mb-4">
                 {Array.from({ length: testimonial.rating }).map((_, j) => (
                   <Star key={j} className="w-4 h-4 fill-primary text-primary" />
