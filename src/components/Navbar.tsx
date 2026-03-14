@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Sun } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
 import logo from "@/assets/cj-solar-logo.png";
 
 const navLinks = [
@@ -8,7 +9,7 @@ const navLinks = [
   { label: "Services", href: "#services" },
   { label: "About", href: "#about" },
   { label: "Benefits", href: "#benefits" },
-  { label: "Calculator", href: "#calculator" },
+  { label: "Calculator", href: "/calculator", isRoute: true },
   { label: "Testimonials", href: "#testimonials" },
   { label: "Contact", href: "#contact" },
 ];
