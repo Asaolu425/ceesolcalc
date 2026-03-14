@@ -864,6 +864,11 @@ const VisualDesigner = ({ appliances, config }: Props) => {
       {view === "bom" && <BOMView components={components} />}
       {view === "schematic" && <SchematicView components={components} />}
       {view === "presentation" && <PresentationView components={components} roof={roof} appliances={appliances} config={config} meta={projectMeta} />}
+      {view === "3d" && (
+        <Suspense fallback={<div className="flex items-center justify-center h-[520px] text-muted-foreground">Loading 3D view...</div>}>
+          <ThreeDView components={components} roofWidthM={roof.widthM} roofHeightM={roof.heightM} roofType={roof.type} roofPitchDeg={roof.pitchDeg} />
+        </Suspense>
+      )}
 
       {/* Canvas view */}
       {view === "canvas" && (
