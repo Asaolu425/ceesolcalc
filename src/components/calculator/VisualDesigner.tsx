@@ -88,6 +88,8 @@ interface PaletteItem {
   defaultHeight: number;
   specs?: string;
   panelId?: string;
+  inverterId?: string;
+  brandImg?: string;
 }
 
 function getPaletteItems(): PaletteItem[] {
@@ -95,16 +97,26 @@ function getPaletteItems(): PaletteItem[] {
     type: "panel" as const,
     label: `${p.brand} ${p.watts}W`,
     icon: Sun,
-    // Use actual panel dimensions (convert mm to meters to px)
     defaultWidth: Math.round(parseInt(p.dimensions.split("×")[1]) / 10 * PIXELS_PER_METER / 100),
     defaultHeight: Math.round(parseInt(p.dimensions.split("×")[0]) / 10 * PIXELS_PER_METER / 100),
     specs: `${p.watts}W ${p.type} | ${p.efficiency}% eff`,
     panelId: p.id,
   }));
 
+  const inverters: PaletteItem[] = INVERTERS.map((inv) => ({
+    type: "inverter" as const,
+    label: `${inv.brand} ${inv.ratedKva}kVA`,
+    icon: Cpu,
+    defaultWidth: 40,
+    defaultHeight: 50,
+    specs: `${inv.type} | ${inv.ratedPowerW}W | ${inv.mpptChannels} MPPT`,
+    inverterId: inv.id,
+    brandImg: INVERTER_BRAND_IMAGES[inv.brand] || inverterImg,
+  }));
+
   return [
     ...panels,
-    { type: "inverter", label: "Inverter", icon: Cpu, defaultWidth: 40, defaultHeight: 50, specs: "Hybrid Inverter" },
+    ...inverters,
     { type: "battery", label: "Battery Bank", icon: Battery, defaultWidth: 50, defaultHeight: 30, specs: "LiFePO4" },
     { type: "junction-box", label: "Junction Box", icon: Square, defaultWidth: 20, defaultHeight: 20 },
     { type: "conduit", label: "Conduit", icon: Cable, defaultWidth: 80, defaultHeight: 6 },
