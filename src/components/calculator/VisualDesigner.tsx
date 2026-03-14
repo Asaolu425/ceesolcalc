@@ -488,6 +488,7 @@ const VisualDesigner = ({ appliances, config }: Props) => {
   const [pan, setPan] = useState<Point>({ x: 40, y: 20 });
   const [gridSnap, setGridSnap] = useState(true);
   const [showGrid, setShowGrid] = useState(true);
+  const [showWiring, setShowWiring] = useState(true);
   const [roof, setRoof] = useState<RoofConfig>({ type: "metal", widthM: 10, heightM: 8, pitchDeg: 15 });
   const [dragging, setDragging] = useState<{ id: string; offsetX: number; offsetY: number } | null>(null);
   const [resizing, setResizing] = useState<{ id: string; corner: string; startX: number; startY: number; origW: number; origH: number; origX: number; origY: number } | null>(null);
