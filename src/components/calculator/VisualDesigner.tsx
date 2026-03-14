@@ -1,12 +1,14 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ZoomIn, ZoomOut, RotateCcw, Trash2, Download, Grid3X3,
   Sun, Cpu, Battery, Cable, MousePointer2, Hand, Plus,
   Square, Maximize2, Lock, Unlock, Eye, EyeOff, Layers, Copy,
   Save, FolderOpen, Share2, FileText, Presentation, List,
-  CircuitBoard, Gauge, Shield, Ruler
+  CircuitBoard, Gauge, Shield, Ruler, Move, Box
 } from "lucide-react";
+import { lazy } from "react";
+const ThreeDView = lazy(() => import("./ThreeDView"));
 import { SOLAR_PANELS, INVERTERS, BATTERIES, type SolarPanel, type Inverter } from "@/lib/solar-equipment";
 import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy } from "@/lib/solar-calculations";
 import { supabase } from "@/integrations/supabase/client";
@@ -65,8 +67,8 @@ export interface PlacedComponent {
 }
 
 type RoofType = "tile" | "metal" | "flat" | "ground";
-type ToolMode = "select" | "pan";
-type DesignerView = "canvas" | "bom" | "schematic" | "presentation";
+type ToolMode = "select" | "pan" | "resize";
+type DesignerView = "canvas" | "bom" | "schematic" | "presentation" | "3d";
 
 interface RoofConfig {
   type: RoofType;
@@ -170,14 +172,21 @@ const RoofPattern = ({ type }: { type: RoofType }) => {
 };
 
 // ─── Component Render ───────────────────────────────────────────
-const ComponentShape = ({ comp, selected, onMouseDown, onTouchStart }: {
+const ComponentShape = ({ comp, selected, onMouseDown, onTouchStart, onResizeStart }: {
   comp: PlacedComponent; selected: boolean;
   onMouseDown: (e: React.MouseEvent) => void;
   onTouchStart: (e: React.TouchEvent) => void;
+  onResizeStart: (corner: string, e: React.MouseEvent) => void;
 }) => {
   if (!comp.visible) return null;
   const imgSrc = comp.brandImg || COMPONENT_IMAGES[comp.type] || "";
   const strokeColor = selected ? "hsl(142 72% 50%)" : "hsl(210 10% 40%)";
+  const corners = [
+    { key: "tl", cx: 0, cy: 0, cursor: "nwse-resize" },
+    { key: "tr", cx: comp.width, cy: 0, cursor: "nesw-resize" },
+    { key: "bl", cx: 0, cy: comp.height, cursor: "nesw-resize" },
+    { key: "br", cx: comp.width, cy: comp.height, cursor: "nwse-resize" },
+  ];
 
   return (
     <g
@@ -202,8 +211,23 @@ const ComponentShape = ({ comp, selected, onMouseDown, onTouchStart }: {
           </text>
         </>
       )}
-      {selected && !comp.locked && [[0, 0], [comp.width, 0], [0, comp.height], [comp.width, comp.height]].map(([hx, hy], i) => (
-        <circle key={i} cx={hx} cy={hy} r={4} fill="hsl(142 72% 50%)" stroke="hsl(160 10% 4%)" strokeWidth={1.5} />
+      {/* Size label */}
+      {selected && (
+        <text x={comp.width / 2} y={-5} textAnchor="middle" fill="hsl(142 72% 50%)" fontSize={7} fontFamily="Inter" pointerEvents="none">
+          {(comp.width / PIXELS_PER_METER * 100).toFixed(0)}×{(comp.height / PIXELS_PER_METER * 100).toFixed(0)} cm
+        </text>
+      )}
+      {/* Resize handles */}
+      {selected && !comp.locked && corners.map(c => (
+        <rect
+          key={c.key}
+          x={c.cx - 5} y={c.cy - 5}
+          width={10} height={10}
+          fill="hsl(142 72% 50%)" stroke="hsl(160 10% 4%)" strokeWidth={1.5}
+          rx={2}
+          style={{ cursor: c.cursor }}
+          onMouseDown={e => { e.stopPropagation(); onResizeStart(c.key, e); }}
+        />
       ))}
     </g>
   );
@@ -466,6 +490,7 @@ const VisualDesigner = ({ appliances, config }: Props) => {
   const [showGrid, setShowGrid] = useState(true);
   const [roof, setRoof] = useState<RoofConfig>({ type: "metal", widthM: 10, heightM: 8, pitchDeg: 15 });
   const [dragging, setDragging] = useState<{ id: string; offsetX: number; offsetY: number } | null>(null);
+  const [resizing, setResizing] = useState<{ id: string; corner: string; startX: number; startY: number; origW: number; origH: number; origX: number; origY: number } | null>(null);
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState<Point>({ x: 0, y: 0 });
   const [showPalette, setShowPalette] = useState(true);
@@ -499,11 +524,19 @@ const VisualDesigner = ({ appliances, config }: Props) => {
   // ─── Mouse/Touch handlers ──────────────────────────────────
   const startDrag = useCallback((compId: string, clientX: number, clientY: number) => {
     const comp = components.find(c => c.id === compId);
-    if (!comp || comp.locked || tool !== "select") return;
+    if (!comp || comp.locked || (tool !== "select" && tool !== "resize")) return;
     setSelectedId(compId);
     const pt = screenToSvg(clientX, clientY);
     setDragging({ id: compId, offsetX: pt.x - comp.x, offsetY: pt.y - comp.y });
   }, [components, tool, screenToSvg]);
+
+  const startResize = useCallback((compId: string, corner: string, clientX: number, clientY: number) => {
+    const comp = components.find(c => c.id === compId);
+    if (!comp || comp.locked) return;
+    setSelectedId(compId);
+    const pt = screenToSvg(clientX, clientY);
+    setResizing({ id: compId, corner, startX: pt.x, startY: pt.y, origW: comp.width, origH: comp.height, origX: comp.x, origY: comp.y });
+  }, [components, screenToSvg]);
 
   const handleComponentMouseDown = useCallback((e: React.MouseEvent, comp: PlacedComponent) => {
     e.stopPropagation();
@@ -523,15 +556,32 @@ const VisualDesigner = ({ appliances, config }: Props) => {
 
   const handleCanvasMouseMove = useCallback((e: React.MouseEvent) => {
     if (isPanning) { setPan({ x: e.clientX - panStart.x, y: e.clientY - panStart.y }); return; }
+    if (resizing) {
+      const pt = screenToSvg(e.clientX, e.clientY);
+      const dx = pt.x - resizing.startX;
+      const dy = pt.y - resizing.startY;
+      setComponents(prev => prev.map(c => {
+        if (c.id !== resizing.id) return c;
+        let { origW, origH, origX, origY } = resizing;
+        let nw = origW, nh = origH, nx = origX, ny = origY;
+        if (resizing.corner.includes("r")) nw = Math.max(10, origW + dx);
+        if (resizing.corner.includes("l")) { nw = Math.max(10, origW - dx); nx = origX + dx; }
+        if (resizing.corner.includes("b")) nh = Math.max(10, origH + dy);
+        if (resizing.corner.includes("t")) { nh = Math.max(10, origH - dy); ny = origY + dy; }
+        if (gridSnap) { nw = snapToGrid(nw, GRID_SIZE); nh = snapToGrid(nh, GRID_SIZE); nx = snapToGrid(nx, GRID_SIZE); ny = snapToGrid(ny, GRID_SIZE); }
+        return { ...c, width: nw, height: nh, x: nx, y: ny };
+      }));
+      return;
+    }
     if (dragging) {
       const pt = screenToSvg(e.clientX, e.clientY);
       let nx = pt.x - dragging.offsetX, ny = pt.y - dragging.offsetY;
       if (gridSnap) { nx = snapToGrid(nx, GRID_SIZE); ny = snapToGrid(ny, GRID_SIZE); }
       setComponents(prev => prev.map(c => c.id === dragging.id ? { ...c, x: nx, y: ny } : c));
     }
-  }, [isPanning, panStart, dragging, screenToSvg, gridSnap]);
+  }, [isPanning, panStart, dragging, resizing, screenToSvg, gridSnap]);
 
-  const handleCanvasMouseUp = useCallback(() => { setDragging(null); setIsPanning(false); }, []);
+  const handleCanvasMouseUp = useCallback(() => { setDragging(null); setIsPanning(false); setResizing(null); }, []);
 
   // Touch handlers for canvas
   const handleCanvasTouchStart = useCallback((e: React.TouchEvent) => {
@@ -799,6 +849,7 @@ const VisualDesigner = ({ appliances, config }: Props) => {
           { id: "bom" as const, icon: List, label: "BOM" },
           { id: "schematic" as const, icon: CircuitBoard, label: "Schematic" },
           { id: "presentation" as const, icon: Presentation, label: "Client View" },
+          { id: "3d" as const, icon: Box, label: "3D View" },
         ]).map(tab => (
           <button key={tab.id} onClick={() => setView(tab.id)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
@@ -813,6 +864,11 @@ const VisualDesigner = ({ appliances, config }: Props) => {
       {view === "bom" && <BOMView components={components} />}
       {view === "schematic" && <SchematicView components={components} />}
       {view === "presentation" && <PresentationView components={components} roof={roof} appliances={appliances} config={config} meta={projectMeta} />}
+      {view === "3d" && (
+        <Suspense fallback={<div className="flex items-center justify-center h-[520px] text-muted-foreground">Loading 3D view...</div>}>
+          <ThreeDView components={components} roofWidthM={roof.widthM} roofHeightM={roof.heightM} roofType={roof.type} roofPitchDeg={roof.pitchDeg} />
+        </Suspense>
+      )}
 
       {/* Canvas view */}
       {view === "canvas" && (
@@ -850,6 +906,7 @@ const VisualDesigner = ({ appliances, config }: Props) => {
           <div className="flex flex-wrap items-center gap-1 bg-secondary/30 border border-border rounded-xl p-1">
             <TBtn icon={MousePointer2} label="Select" active={tool === "select"} onClick={() => setTool("select")} />
             <TBtn icon={Hand} label="Pan" active={tool === "pan"} onClick={() => setTool("pan")} />
+            <TBtn icon={Move} label="Resize" active={tool === "resize"} onClick={() => setTool("resize")} />
             <Sep />
             <TBtn icon={ZoomOut} label="Zoom Out" onClick={() => setZoom(z => Math.max(MIN_ZOOM, z * 0.9))} />
             <span className="text-[10px] text-muted-foreground font-mono w-10 text-center">{(zoom * 100).toFixed(0)}%</span>
@@ -921,7 +978,8 @@ const VisualDesigner = ({ appliances, config }: Props) => {
                   {components.map(comp => (
                     <ComponentShape key={comp.id} comp={comp} selected={comp.id === selectedId}
                       onMouseDown={e => handleComponentMouseDown(e, comp)}
-                      onTouchStart={e => handleComponentTouchStart(e, comp)} />
+                      onTouchStart={e => handleComponentTouchStart(e, comp)}
+                      onResizeStart={(corner, e) => startResize(comp.id, corner, e.clientX, e.clientY)} />
                   ))}
                 </g>
                 {/* Compass */}
