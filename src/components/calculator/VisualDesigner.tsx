@@ -172,14 +172,21 @@ const RoofPattern = ({ type }: { type: RoofType }) => {
 };
 
 // ─── Component Render ───────────────────────────────────────────
-const ComponentShape = ({ comp, selected, onMouseDown, onTouchStart }: {
+const ComponentShape = ({ comp, selected, onMouseDown, onTouchStart, onResizeStart }: {
   comp: PlacedComponent; selected: boolean;
   onMouseDown: (e: React.MouseEvent) => void;
   onTouchStart: (e: React.TouchEvent) => void;
+  onResizeStart: (corner: string, e: React.MouseEvent) => void;
 }) => {
   if (!comp.visible) return null;
   const imgSrc = comp.brandImg || COMPONENT_IMAGES[comp.type] || "";
   const strokeColor = selected ? "hsl(142 72% 50%)" : "hsl(210 10% 40%)";
+  const corners = [
+    { key: "tl", cx: 0, cy: 0, cursor: "nwse-resize" },
+    { key: "tr", cx: comp.width, cy: 0, cursor: "nesw-resize" },
+    { key: "bl", cx: 0, cy: comp.height, cursor: "nesw-resize" },
+    { key: "br", cx: comp.width, cy: comp.height, cursor: "nwse-resize" },
+  ];
 
   return (
     <g
@@ -204,8 +211,23 @@ const ComponentShape = ({ comp, selected, onMouseDown, onTouchStart }: {
           </text>
         </>
       )}
-      {selected && !comp.locked && [[0, 0], [comp.width, 0], [0, comp.height], [comp.width, comp.height]].map(([hx, hy], i) => (
-        <circle key={i} cx={hx} cy={hy} r={4} fill="hsl(142 72% 50%)" stroke="hsl(160 10% 4%)" strokeWidth={1.5} />
+      {/* Size label */}
+      {selected && (
+        <text x={comp.width / 2} y={-5} textAnchor="middle" fill="hsl(142 72% 50%)" fontSize={7} fontFamily="Inter" pointerEvents="none">
+          {(comp.width / PIXELS_PER_METER * 100).toFixed(0)}×{(comp.height / PIXELS_PER_METER * 100).toFixed(0)} cm
+        </text>
+      )}
+      {/* Resize handles */}
+      {selected && !comp.locked && corners.map(c => (
+        <rect
+          key={c.key}
+          x={c.cx - 5} y={c.cy - 5}
+          width={10} height={10}
+          fill="hsl(142 72% 50%)" stroke="hsl(160 10% 4%)" strokeWidth={1.5}
+          rx={2}
+          style={{ cursor: c.cursor }}
+          onMouseDown={e => { e.stopPropagation(); onResizeStart(c.key, e); }}
+        />
       ))}
     </g>
   );
