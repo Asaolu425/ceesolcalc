@@ -5,7 +5,7 @@ import {
   Sun, Cpu, Battery, Cable, MousePointer2, Hand, Plus,
   Square, Maximize2, Lock, Unlock, Eye, EyeOff, Layers, Copy,
   Save, FolderOpen, Share2, FileText, Presentation, List,
-  CircuitBoard, Gauge, Shield, Ruler, Move, Box
+  CircuitBoard, Gauge, Shield, Ruler, Move, Box, RefreshCw
 } from "lucide-react";
 import { lazy } from "react";
 const ThreeDView = lazy(() => import("./ThreeDView"));
