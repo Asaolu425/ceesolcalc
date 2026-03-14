@@ -11,7 +11,7 @@ const testimonials = [
   {
     name: "David Chen",
     role: "Business Owner",
-    content: "Best investment we've made for our warehouse. The commercial system CJ Solar designed has cut our operating costs significantly. Highly recommended.",
+    content: "Best investment we've made for our warehouse. The commercial system Ceejay Solar designed has cut our operating costs significantly. Highly recommended.",
     rating: 5,
   },
   {
