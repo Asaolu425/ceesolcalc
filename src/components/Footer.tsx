@@ -9,9 +9,9 @@ const Footer = () => {
           {/* Brand */}
           <div className="md:col-span-2">
             <div className="flex items-center gap-2 mb-4">
-              <img src={logo} alt="CJ Solar" className="h-8 w-8 object-contain" />
+              <img src={logo} alt="Ceejay Solar" className="h-8 w-8 object-contain" />
               <span className="font-display text-xl font-bold">
-                CJ <span className="text-primary">Solar</span>
+                Ceejay <span className="text-primary">Solar</span>
               </span>
             </div>
             <p className="text-secondary-foreground/60 max-w-sm leading-relaxed">

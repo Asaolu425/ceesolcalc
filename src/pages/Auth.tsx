@@ -83,10 +83,10 @@ const Auth = () => {
       >
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="flex items-center justify-center gap-2 mb-3">
-            <img src={logo} alt="CJ Solar" className="h-12 w-12 object-contain" />
+          <div className="flex items-center justify-center gap-3 mb-3">
+            <img src={logo} alt="Ceejay Solar" className="h-14 w-14 object-contain" />
             <span className="font-display text-2xl font-bold text-secondary-foreground">
-              CJ <span className="text-primary">Solar</span>
+              Ceejay <span className="text-primary">Solar</span>
             </span>
           </div>
           <p className="text-secondary-foreground/60 text-sm">
