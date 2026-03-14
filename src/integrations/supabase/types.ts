@@ -44,6 +44,66 @@ export type Database = {
         }
         Relationships: []
       }
+      solar_projects: {
+        Row: {
+          appliances: Json
+          client_email: string | null
+          client_name: string | null
+          client_phone: string | null
+          components: Json
+          config: Json
+          created_at: string
+          id: string
+          location: string | null
+          name: string
+          notes: string | null
+          roof_height_m: number
+          roof_type: string
+          roof_width_m: number
+          share_token: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          appliances?: Json
+          client_email?: string | null
+          client_name?: string | null
+          client_phone?: string | null
+          components?: Json
+          config?: Json
+          created_at?: string
+          id?: string
+          location?: string | null
+          name?: string
+          notes?: string | null
+          roof_height_m?: number
+          roof_type?: string
+          roof_width_m?: number
+          share_token?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          appliances?: Json
+          client_email?: string | null
+          client_name?: string | null
+          client_phone?: string | null
+          components?: Json
+          config?: Json
+          created_at?: string
+          id?: string
+          location?: string | null
+          name?: string
+          notes?: string | null
+          roof_height_m?: number
+          roof_type?: string
+          roof_width_m?: number
+          share_token?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
