@@ -36,7 +36,7 @@ export const DEFAULT_CONFIG: SystemConfig = {
   cableLengthMeters: 10,
   cableVoltage: 24,
   systemCost: 5000,
-  electricityCostPerKwh: 0.15,
+  electricityCostPerKwh: 0.12, // ~₦100/kWh at market rate
 };
 
 /** Consistent 20% safety buffer applied across all sizing calculations */
