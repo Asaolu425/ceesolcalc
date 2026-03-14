@@ -44,7 +44,7 @@ const Contact = () => {
             <div className="space-y-6">
               {[
                 { icon: Phone, label: "Call Us", value: "(555) 123-4567" },
-                { icon: Mail, label: "Email Us", value: "info@cjsolar.com" },
+                { icon: Mail, label: "Email Us", value: "info@ceejaysolar.com" },
                 { icon: MapPin, label: "Visit Us", value: "123 Solar Drive, Sunnyvale, CA" },
               ].map((item) => (
                 <div key={item.label} className="flex items-center gap-4">

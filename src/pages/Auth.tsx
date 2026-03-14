@@ -218,7 +218,7 @@ const Auth = () => {
         {/* Back to home */}
         <div className="text-center mt-6">
           <a href="/" className="text-sm text-secondary-foreground/50 hover:text-secondary-foreground/80 transition-colors">
-            ← Back to CJ Solar Home
+            ← Back to Ceejay Solar Home
           </a>
         </div>
       </motion.div>

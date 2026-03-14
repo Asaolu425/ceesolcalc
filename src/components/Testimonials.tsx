@@ -5,19 +5,19 @@ const testimonials = [
   {
     name: "Sarah Mitchell",
     role: "Homeowner",
-    content: "CJ Solar transformed our energy bills completely. The installation was seamless, and the team was incredibly professional. We're saving over $200 a month!",
+    content: "Ceejay Solar transformed our energy bills completely. The installation was seamless, and the team was incredibly professional. We're saving over $200 a month!",
     rating: 5,
   },
   {
     name: "David Chen",
     role: "Business Owner",
-    content: "Best investment we've made for our warehouse. The commercial system CJ Solar designed has cut our operating costs significantly. Highly recommended.",
+    content: "Best investment we've made for our warehouse. The commercial system Ceejay Solar designed has cut our operating costs significantly. Highly recommended.",
     rating: 5,
   },
   {
     name: "Maria Rodriguez",
     role: "Homeowner",
-    content: "From the initial consultation to the final inspection, the CJ Solar team was outstanding. They explained everything clearly and delivered on every promise.",
+    content: "From the initial consultation to the final inspection, the Ceejay Solar team was outstanding. They explained everything clearly and delivered on every promise.",
     rating: 5,
   },
 ];

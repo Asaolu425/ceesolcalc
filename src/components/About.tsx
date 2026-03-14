@@ -21,13 +21,13 @@ const About = () => {
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
           >
-            <span className="text-sm font-semibold text-primary uppercase tracking-wider">About CJ Solar</span>
+            <span className="text-sm font-semibold text-primary uppercase tracking-wider">About Ceejay Solar</span>
             <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mt-3 mb-6">
               Your Trusted Local{" "}
               <span className="text-gradient-solar">Solar Partner</span>
             </h2>
             <p className="text-muted-foreground text-lg mb-6 leading-relaxed">
-              CJ Solar has been transforming homes and businesses with clean,
+              Ceejay Solar has been transforming homes and businesses with clean,
               renewable energy for over a decade. Our team of certified solar
               professionals is committed to delivering exceptional quality and
               service on every project.
