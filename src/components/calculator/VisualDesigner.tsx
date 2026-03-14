@@ -6,12 +6,27 @@ import {
   Square, RectangleHorizontal, Triangle, Maximize2, Lock, Unlock,
   Eye, EyeOff, Layers, Copy, FlipHorizontal
 } from "lucide-react";
-import { SOLAR_PANELS, INVERTERS, BATTERIES, type SolarPanel } from "@/lib/solar-equipment";
+import { SOLAR_PANELS, INVERTERS, BATTERIES, type SolarPanel, type Inverter } from "@/lib/solar-equipment";
 import { Appliance, SystemConfig } from "@/lib/solar-calculations";
 import solarPanelImg from "@/assets/designer/solar-panel.png";
 import inverterImg from "@/assets/designer/inverter.png";
+import inverterGrowattImg from "@/assets/designer/inverter-growatt.png";
+import inverterDeyeImg from "@/assets/designer/inverter-deye.png";
+import inverterVictronImg from "@/assets/designer/inverter-victron.png";
+import inverterSmaImg from "@/assets/designer/inverter-sma.png";
+import inverterMustImg from "@/assets/designer/inverter-must.png";
+import inverterFelicityImg from "@/assets/designer/inverter-felicity.png";
 import batteryImg from "@/assets/designer/battery.png";
 import junctionBoxImg from "@/assets/designer/junction-box.png";
+
+const INVERTER_BRAND_IMAGES: Record<string, string> = {
+  "Growatt": inverterGrowattImg,
+  "Deye": inverterDeyeImg,
+  "Victron": inverterVictronImg,
+  "SMA": inverterSmaImg,
+  "Must Solar": inverterMustImg,
+  "Felicity": inverterFelicityImg,
+};
 
 const COMPONENT_IMAGES: Record<string, string> = {
   panel: solarPanelImg,
