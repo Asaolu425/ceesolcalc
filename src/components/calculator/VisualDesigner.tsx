@@ -9,8 +9,8 @@ import {
 } from "lucide-react";
 import { lazy } from "react";
 const ThreeDView = lazy(() => import("./ThreeDView"));
-import { SOLAR_PANELS, INVERTERS, BATTERIES, type SolarPanel, type Inverter } from "@/lib/solar-equipment";
-import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy } from "@/lib/solar-calculations";
+import { SOLAR_PANELS, INVERTERS, BATTERIES, type SolarPanel, type Inverter, autoMatchSystem } from "@/lib/solar-equipment";
+import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy, solarSizeRequired, panelsRequired, batteryEnergyWh, batteryCapacityAh, recommendedInverterW } from "@/lib/solar-calculations";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
