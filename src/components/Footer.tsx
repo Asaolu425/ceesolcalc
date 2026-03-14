@@ -49,7 +49,7 @@ const Footer = () => {
 
         <div className="border-t border-secondary-foreground/10 mt-12 pt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
           <p className="text-sm text-secondary-foreground/40">
-            © {new Date().getFullYear()} CJ Solar. All rights reserved.
+            © {new Date().getFullYear()} Ceejay Solar. All rights reserved.
           </p>
           <div className="flex gap-6">
             <a href="#" className="text-sm text-secondary-foreground/40 hover:text-primary transition-colors">Privacy</a>

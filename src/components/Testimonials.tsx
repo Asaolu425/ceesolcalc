@@ -17,7 +17,7 @@ const testimonials = [
   {
     name: "Maria Rodriguez",
     role: "Homeowner",
-    content: "From the initial consultation to the final inspection, the CJ Solar team was outstanding. They explained everything clearly and delivered on every promise.",
+    content: "From the initial consultation to the final inspection, the Ceejay Solar team was outstanding. They explained everything clearly and delivered on every promise.",
     rating: 5,
   },
 ];

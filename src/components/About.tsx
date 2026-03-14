@@ -27,7 +27,7 @@ const About = () => {
               <span className="text-gradient-solar">Solar Partner</span>
             </h2>
             <p className="text-muted-foreground text-lg mb-6 leading-relaxed">
-              CJ Solar has been transforming homes and businesses with clean,
+              Ceejay Solar has been transforming homes and businesses with clean,
               renewable energy for over a decade. Our team of certified solar
               professionals is committed to delivering exceptional quality and
               service on every project.
