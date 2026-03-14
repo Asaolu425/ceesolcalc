@@ -65,8 +65,8 @@ export interface PlacedComponent {
 }
 
 type RoofType = "tile" | "metal" | "flat" | "ground";
-type ToolMode = "select" | "pan";
-type DesignerView = "canvas" | "bom" | "schematic" | "presentation";
+type ToolMode = "select" | "pan" | "resize";
+type DesignerView = "canvas" | "bom" | "schematic" | "presentation" | "3d";
 
 interface RoofConfig {
   type: RoofType;
