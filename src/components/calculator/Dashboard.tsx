@@ -11,14 +11,14 @@ interface Props {
 }
 
 const CHART_COLORS = [
-  "hsl(45, 100%, 51%)",
-  "hsl(200, 80%, 55%)",
-  "hsl(160, 55%, 42%)",
-  "hsl(30, 80%, 55%)",
-  "hsl(280, 60%, 55%)",
-  "hsl(0, 70%, 55%)",
-  "hsl(120, 50%, 45%)",
-  "hsl(210, 70%, 50%)",
+  "hsl(142, 72%, 50%)",
+  "hsl(172, 66%, 50%)",
+  "hsl(200, 70%, 50%)",
+  "hsl(80, 60%, 45%)",
+  "hsl(260, 50%, 55%)",
+  "hsl(30, 70%, 50%)",
+  "hsl(330, 55%, 50%)",
+  "hsl(50, 80%, 50%)",
 ];
 
 const Dashboard = ({ appliances, config }: Props) => {
@@ -41,7 +41,6 @@ const Dashboard = ({ appliances, config }: Props) => {
   const backupH = backupTime(batAh, config.voltage, config.batteryType, load);
   const warnings = getSystemWarnings(appliances, config);
 
-  // Chart data
   const energyBreakdown = appliances
     .filter((a) => a.watts > 0 && a.hoursPerDay > 0)
     .map((a) => ({
@@ -59,7 +58,7 @@ const Dashboard = ({ appliances, config }: Props) => {
   const handleExport = async () => {
     if (!dashRef.current) return;
     try {
-      const canvas = await html2canvas(dashRef.current, { backgroundColor: "#ffffff", scale: 2 });
+      const canvas = await html2canvas(dashRef.current, { backgroundColor: "#0a1210", scale: 2 });
       const link = document.createElement("a");
       link.download = "solar-system-design.png";
       link.href = canvas.toDataURL();
@@ -101,7 +100,7 @@ const Dashboard = ({ appliances, config }: Props) => {
               className={`flex items-start gap-3 p-3 rounded-lg border ${
                 w.type === "error"
                   ? "bg-destructive/10 border-destructive/20 text-destructive"
-                  : "bg-solar-warm/10 border-solar-warm/20 text-solar-warm"
+                  : "bg-primary/5 border-primary/20 text-primary"
               }`}
             >
               {w.type === "error" ? <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" /> : <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />}
@@ -111,7 +110,7 @@ const Dashboard = ({ appliances, config }: Props) => {
         </div>
       )}
       {warnings.length === 0 && (
-        <div className="flex items-center gap-3 p-3 rounded-lg bg-accent/10 border border-accent/20 text-accent">
+        <div className="flex items-center gap-3 p-3 rounded-lg bg-primary/10 border border-primary/20 text-primary">
           <CheckCircle2 className="w-5 h-5 shrink-0" />
           <p className="text-sm font-medium">System design looks good — no warnings detected.</p>
         </div>
@@ -120,7 +119,7 @@ const Dashboard = ({ appliances, config }: Props) => {
       {/* Exportable section */}
       <div ref={dashRef} className="space-y-6 bg-card rounded-xl border border-border p-6">
         <h4 className="font-display text-lg font-bold text-foreground text-center">
-          🔆 Recommended Solar System Design
+          ⚡ Recommended Solar System Design
         </h4>
 
         {/* Key metrics */}
@@ -133,7 +132,7 @@ const Dashboard = ({ appliances, config }: Props) => {
             { icon: Sun, label: "Solar Array", value: `${actualSolarW.toLocaleString()} W`, sub: `${numPanels} × ${config.panelWattage}W` },
             { icon: Battery, label: "Backup", value: `${backupH} hrs`, sub: `Recharge: ${rechargeH}h` },
           ].map((m) => (
-            <div key={m.label} className="bg-muted/50 border border-border rounded-lg p-3 text-center">
+            <div key={m.label} className="bg-secondary/50 border border-border rounded-lg p-3 text-center">
               <m.icon className="w-4 h-4 text-primary mx-auto mb-1" />
               <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{m.label}</p>
               <p className="font-display text-lg font-bold text-foreground">{m.value}</p>
@@ -177,7 +176,6 @@ const Dashboard = ({ appliances, config }: Props) => {
 
         {/* Charts */}
         <div className="grid md:grid-cols-2 gap-6">
-          {/* Energy breakdown pie */}
           <div>
             <p className="text-sm font-semibold text-foreground mb-3 text-center">Energy Usage Breakdown</p>
             <ResponsiveContainer width="100%" height={250}>
@@ -191,7 +189,7 @@ const Dashboard = ({ appliances, config }: Props) => {
                   outerRadius={90}
                   innerRadius={45}
                   strokeWidth={2}
-                  stroke="hsl(var(--card))"
+                  stroke="hsl(160 8% 7%)"
                 >
                   {energyBreakdown.map((_, i) => (
                     <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
@@ -199,24 +197,23 @@ const Dashboard = ({ appliances, config }: Props) => {
                 </Pie>
                 <Tooltip
                   formatter={(value: number) => [`${(value / 1000).toFixed(2)} kWh`, "Energy"]}
-                  contentStyle={{ borderRadius: 8, fontSize: 12 }}
+                  contentStyle={{ borderRadius: 8, fontSize: 12, background: "hsl(160 8% 10%)", border: "1px solid hsl(160 6% 18%)", color: "hsl(0 0% 90%)" }}
                 />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
               </PieChart>
             </ResponsiveContainer>
           </div>
 
-          {/* Generation vs consumption */}
           <div>
             <p className="text-sm font-semibold text-foreground mb-3 text-center">Solar Generation vs Consumption</p>
             <ResponsiveContainer width="100%" height={250}>
               <BarChart data={genVsConsumption} barCategoryGap="30%">
-                <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} unit=" kWh" />
-                <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12 }} />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: "hsl(160 5% 50%)" }} />
+                <YAxis tick={{ fontSize: 11, fill: "hsl(160 5% 50%)" }} unit=" kWh" />
+                <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12, background: "hsl(160 8% 10%)", border: "1px solid hsl(160 6% 18%)", color: "hsl(0 0% 90%)" }} />
                 <Bar dataKey="value" radius={[6, 6, 0, 0]}>
-                  <Cell fill="hsl(45, 100%, 51%)" />
-                  <Cell fill="hsl(200, 80%, 55%)" />
+                  <Cell fill="hsl(142, 72%, 50%)" />
+                  <Cell fill="hsl(172, 66%, 50%)" />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>

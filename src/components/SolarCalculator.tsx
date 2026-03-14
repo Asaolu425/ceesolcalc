@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 
 const SolarCalculator = () => {
   const [bill, setBill] = useState(150);
-  const roofSize = 30; // average panels
+  const roofSize = 30;
   const costPerWatt = 2.8;
   const systemSize = Math.min(Math.round(bill / 15), roofSize);
   const systemCostRaw = systemSize * 1000 * costPerWatt;
@@ -17,7 +17,7 @@ const SolarCalculator = () => {
   const co2Offset = Math.round(systemSize * 1.5);
 
   return (
-    <section id="calculator" className="py-24 bg-background">
+    <section id="calculator" className="py-24 bg-secondary/50">
       <div className="container mx-auto px-4 md:px-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -59,9 +59,9 @@ const SolarCalculator = () => {
                 step={10}
                 value={bill}
                 onChange={(e) => setBill(Number(e.target.value))}
-                className="w-full h-2 rounded-full appearance-none cursor-pointer bg-muted accent-primary"
+                className="w-full h-2 rounded-full appearance-none cursor-pointer"
                 style={{
-                  background: `linear-gradient(to right, hsl(45 100% 51%) 0%, hsl(45 100% 51%) ${((bill - 50) / 450) * 100}%, hsl(var(--muted)) ${((bill - 50) / 450) * 100}%, hsl(var(--muted)) 100%)`,
+                  background: `linear-gradient(to right, hsl(142 72% 50%) 0%, hsl(142 72% 50%) ${((bill - 50) / 450) * 100}%, hsl(var(--muted)) ${((bill - 50) / 450) * 100}%, hsl(var(--muted)) 100%)`,
                 }}
               />
               <div className="flex justify-between text-xs text-muted-foreground mt-2">
@@ -97,10 +97,10 @@ const SolarCalculator = () => {
                   value: `${co2Offset} T`,
                   sub: "tonnes per year",
                 },
-              ].map((item, i) => (
+              ].map((item) => (
                 <div
                   key={item.label}
-                  className="bg-muted/50 rounded-xl p-6 text-center border border-border"
+                  className="bg-secondary/50 rounded-xl p-6 text-center border border-border"
                 >
                   <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center mx-auto mb-3">
                     <item.icon className="w-5 h-5 text-primary" />
@@ -115,7 +115,7 @@ const SolarCalculator = () => {
             <div className="mt-8 text-center space-y-3">
               <a
                 href="#contact"
-                className="inline-flex bg-gradient-solar text-primary-foreground px-8 py-3.5 rounded-lg font-semibold hover:opacity-90 transition-opacity"
+                className="inline-flex bg-gradient-solar text-primary-foreground px-8 py-3.5 rounded-lg font-semibold hover:opacity-90 transition-all glow-green-sm"
               >
                 Get Your Custom Quote
               </a>
