@@ -1221,7 +1221,7 @@ const VisualDesigner = ({ appliances, config }: Props) => {
             <TBtn icon={Maximize2} label="Reset" onClick={resetView} />
             <Sep />
             <TBtn icon={Grid3X3} label="Grid" active={showGrid} onClick={() => setShowGrid(g => !g)} />
-            <TBtn icon={showGrid ? Eye : EyeOff} label="Snap" active={gridSnap} onClick={() => setGridSnap(g => !g)} />
+            <TBtn icon={Cable} label="Wiring" active={showWiring} onClick={() => setShowWiring(w => !w)} />
             <Sep />
             <TBtn icon={RotateCcw} label="Rotate" onClick={rotateSelected} disabled={!selectedId} />
             <TBtn icon={Copy} label="Duplicate" onClick={duplicateSelected} disabled={!selectedId} />
