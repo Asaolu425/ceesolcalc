@@ -556,13 +556,30 @@ const VisualDesigner = ({ appliances, config }: Props) => {
 
   const handleCanvasMouseMove = useCallback((e: React.MouseEvent) => {
     if (isPanning) { setPan({ x: e.clientX - panStart.x, y: e.clientY - panStart.y }); return; }
+    if (resizing) {
+      const pt = screenToSvg(e.clientX, e.clientY);
+      const dx = pt.x - resizing.startX;
+      const dy = pt.y - resizing.startY;
+      setComponents(prev => prev.map(c => {
+        if (c.id !== resizing.id) return c;
+        let { origW, origH, origX, origY } = resizing;
+        let nw = origW, nh = origH, nx = origX, ny = origY;
+        if (resizing.corner.includes("r")) nw = Math.max(10, origW + dx);
+        if (resizing.corner.includes("l")) { nw = Math.max(10, origW - dx); nx = origX + dx; }
+        if (resizing.corner.includes("b")) nh = Math.max(10, origH + dy);
+        if (resizing.corner.includes("t")) { nh = Math.max(10, origH - dy); ny = origY + dy; }
+        if (gridSnap) { nw = snapToGrid(nw, GRID_SIZE); nh = snapToGrid(nh, GRID_SIZE); nx = snapToGrid(nx, GRID_SIZE); ny = snapToGrid(ny, GRID_SIZE); }
+        return { ...c, width: nw, height: nh, x: nx, y: ny };
+      }));
+      return;
+    }
     if (dragging) {
       const pt = screenToSvg(e.clientX, e.clientY);
       let nx = pt.x - dragging.offsetX, ny = pt.y - dragging.offsetY;
       if (gridSnap) { nx = snapToGrid(nx, GRID_SIZE); ny = snapToGrid(ny, GRID_SIZE); }
       setComponents(prev => prev.map(c => c.id === dragging.id ? { ...c, x: nx, y: ny } : c));
     }
-  }, [isPanning, panStart, dragging, screenToSvg, gridSnap]);
+  }, [isPanning, panStart, dragging, resizing, screenToSvg, gridSnap]);
 
   const handleCanvasMouseUp = useCallback(() => { setDragging(null); setIsPanning(false); }, []);
 
