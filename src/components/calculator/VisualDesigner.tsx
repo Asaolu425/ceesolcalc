@@ -469,8 +469,149 @@ const PresentationView = ({ components, roof, appliances, config, meta }: {
     </div>
   );
 };
+// ─── Auto-Wiring Renderer ───────────────────────────────────────
+const WIRE_COLORS: Record<string, string> = {
+  dc: "hsl(45 90% 55%)",   // yellow for DC
+  ac: "hsl(200 80% 55%)",  // blue for AC
+  battery: "hsl(142 72% 50%)", // green for battery
+};
 
-// ─── Main Component ─────────────────────────────────────────────
+function getComponentCenter(c: PlacedComponent): Point {
+  return { x: c.x + c.width / 2, y: c.y + c.height / 2 };
+}
+
+/** Generate wiring paths between component groups following the electrical flow */
+function generateWiringPaths(components: PlacedComponent[]): { from: Point; to: Point; color: string; label: string; dashed?: boolean }[] {
+  const wires: { from: Point; to: Point; color: string; label: string; dashed?: boolean }[] = [];
+  
+  const panels = components.filter(c => c.type === "panel" && c.visible);
+  const junctionBoxes = components.filter(c => c.type === "junction-box" && c.visible);
+  const surgeProtectors = components.filter(c => c.type === "surge-protector" && c.visible);
+  const circuitBreakers = components.filter(c => c.type === "circuit-breaker" && c.visible);
+  const inverters = components.filter(c => c.type === "inverter" && c.visible);
+  const batteries = components.filter(c => c.type === "battery" && c.visible);
+  const energyMeters = components.filter(c => c.type === "energy-meter" && c.visible);
+  const distBoards = components.filter(c => c.type === "distribution-board" && c.visible);
+
+  // Flow: Panels → Junction Box → DC SPD/Breaker → Inverter → Batteries
+  //                                                 Inverter → AC Breaker → Meter → DB
+
+  const jb = junctionBoxes[0];
+  const inv = inverters[0];
+
+  // Panels → Junction Box (or first inverter if no JB)
+  const panelTarget = jb || inv;
+  if (panelTarget) {
+    const targetCenter = getComponentCenter(panelTarget);
+    panels.forEach(p => {
+      const pc = getComponentCenter(p);
+      wires.push({ from: { x: pc.x, y: pc.y + p.height / 2 }, to: { x: targetCenter.x, y: targetCenter.y - panelTarget.height / 2 }, color: WIRE_COLORS.dc, label: "DC" });
+    });
+  }
+
+  // Junction Box → DC components (SPD, breakers)
+  if (jb) {
+    const jbCenter = getComponentCenter(jb);
+    const dcTargets = [...surgeProtectors, ...circuitBreakers.filter(cb => cb.label.includes("DC"))];
+    dcTargets.forEach(t => {
+      const tc = getComponentCenter(t);
+      wires.push({ from: { x: jbCenter.x, y: jbCenter.y + jb.height / 2 }, to: { x: tc.x, y: tc.y - t.height / 2 }, color: WIRE_COLORS.dc, label: "" });
+    });
+
+    // If no DC components, JB → Inverter
+    if (dcTargets.length === 0 && inv) {
+      const ic = getComponentCenter(inv);
+      wires.push({ from: { x: jbCenter.x, y: jbCenter.y + jb.height / 2 }, to: { x: ic.x, y: ic.y - inv.height / 2 }, color: WIRE_COLORS.dc, label: "DC" });
+    }
+  }
+
+  // DC SPD/Breakers → Inverter
+  if (inv) {
+    const invCenter = getComponentCenter(inv);
+    const dcComps = [...surgeProtectors, ...circuitBreakers.filter(cb => cb.label.includes("DC"))];
+    dcComps.forEach(dc => {
+      const dcc = getComponentCenter(dc);
+      wires.push({ from: { x: dcc.x, y: dcc.y + dc.height / 2 }, to: { x: invCenter.x, y: invCenter.y - inv.height / 2 }, color: WIRE_COLORS.dc, label: "" });
+    });
+
+    // Inverter → Batteries
+    batteries.forEach(b => {
+      const bc = getComponentCenter(b);
+      wires.push({ from: { x: invCenter.x, y: invCenter.y + inv.height / 2 }, to: { x: bc.x, y: bc.y - b.height / 2 }, color: WIRE_COLORS.battery, label: "BAT" });
+    });
+
+    // Inverter → AC Breaker (or DB/Meter)
+    const acBreakers = circuitBreakers.filter(cb => cb.label.includes("AC"));
+    const acTargets = acBreakers.length > 0 ? acBreakers : [...energyMeters, ...distBoards];
+    acTargets.forEach(t => {
+      const tc = getComponentCenter(t);
+      wires.push({ from: { x: invCenter.x, y: invCenter.y + inv.height / 2 }, to: { x: tc.x, y: tc.y - t.height / 2 }, color: WIRE_COLORS.ac, label: "AC" });
+    });
+
+    // AC Breaker → Energy Meter / DB
+    if (acBreakers.length > 0) {
+      const acb = acBreakers[0];
+      const acbCenter = getComponentCenter(acb);
+      [...energyMeters, ...distBoards].forEach(t => {
+        const tc = getComponentCenter(t);
+        wires.push({ from: { x: acbCenter.x, y: acbCenter.y + acb.height / 2 }, to: { x: tc.x, y: tc.y - t.height / 2 }, color: WIRE_COLORS.ac, label: "" });
+      });
+    }
+
+    // Energy Meter → Distribution Board
+    if (energyMeters.length > 0 && distBoards.length > 0) {
+      const mc = getComponentCenter(energyMeters[0]);
+      const dc = getComponentCenter(distBoards[0]);
+      wires.push({ from: { x: mc.x + energyMeters[0].width / 2, y: mc.y }, to: { x: dc.x - distBoards[0].width / 2, y: dc.y }, color: WIRE_COLORS.ac, label: "" });
+    }
+  }
+
+  return wires;
+}
+
+const WiringLayer = ({ components }: { components: PlacedComponent[] }) => {
+  const wires = generateWiringPaths(components);
+  return (
+    <g className="wiring-layer">
+      {/* Arrow marker defs */}
+      <defs>
+        {Object.entries(WIRE_COLORS).map(([key, color]) => (
+          <marker key={key} id={`arrow-${key}`} markerWidth="6" markerHeight="4" refX="5" refY="2" orient="auto">
+            <polygon points="0 0, 6 2, 0 4" fill={color} opacity=".7" />
+          </marker>
+        ))}
+      </defs>
+      {wires.map((w, i) => {
+        const colorKey = w.color === WIRE_COLORS.dc ? "dc" : w.color === WIRE_COLORS.battery ? "battery" : "ac";
+        // Curved path using midpoint offset
+        const midX = (w.from.x + w.to.x) / 2;
+        const midY = (w.from.y + w.to.y) / 2;
+        const dx = Math.abs(w.from.x - w.to.x);
+        const curveOffset = dx > 20 ? 15 : 0;
+        const path = `M${w.from.x},${w.from.y} Q${midX + curveOffset},${midY} ${w.to.x},${w.to.y}`;
+        
+        return (
+          <g key={i}>
+            {/* Glow effect */}
+            <path d={path} fill="none" stroke={w.color} strokeWidth={4} opacity={0.1} />
+            {/* Main wire */}
+            <path d={path} fill="none" stroke={w.color} strokeWidth={1.5} opacity={0.6}
+              strokeDasharray={w.dashed ? "4 3" : "none"}
+              markerEnd={`url(#arrow-${colorKey})`} />
+            {/* Label */}
+            {w.label && (
+              <text x={midX + curveOffset + 5} y={midY - 4} fill={w.color} fontSize={7} fontFamily="Inter" fontWeight="600" opacity={0.8}>
+                {w.label}
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
+
 interface Props {
   appliances: Appliance[];
   config: SystemConfig;
