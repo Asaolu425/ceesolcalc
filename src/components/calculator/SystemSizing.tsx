@@ -149,9 +149,9 @@ const SystemSizing = ({ appliances, config, setConfig }: Props) => {
           <NumberField label="Panel Wattage" value={config.panelWattage} min={50} max={1000} unit="W" onChange={(v) => setConfig({ ...config, panelWattage: v })} />
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <ResultCard icon={Sun} label="Array Size" value={`${solarW.toLocaleString()} W`} sub="+30% loss factor" />
+          <ResultCard icon={Sun} label="Array Size" value={`${solarW.toLocaleString()} W`} sub="+20% buffer" />
           <ResultCard icon={Sun} label="Panels Needed" value={`${numPanels}`} sub={`× ${config.panelWattage}W`} />
-          <ResultCard icon={Sun} label="Daily Output" value={`${(solarProd / 1000).toFixed(1)} kWh`} />
+          <ResultCard icon={Sun} label="Daily Output" value={`${Math.round(solarProd / 1000)} kWh`} />
           <ResultCard icon={Clock} label="Recharge Time" value={`${rechargeH} hrs`} sub="battery recharge" />
         </div>
       </div>
