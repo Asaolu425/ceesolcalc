@@ -78,7 +78,7 @@ const SystemSizing = ({ appliances, config, setConfig }: Props) => {
         </h3>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
           <ResultCard icon={Cpu} label="Peak Load" value={`${load.toLocaleString()} W`} />
-          <ResultCard icon={Cpu} label="Recommended" value={`${invW.toLocaleString()} W`} sub="25% safety margin" />
+          <ResultCard icon={Cpu} label="Recommended" value={`${invW.toLocaleString()} W`} sub="20% safety buffer" />
           <ResultCard icon={Cpu} label="Rating (kVA)" value={`${invKva} kVA`} sub="PF = 0.8" />
         </div>
       </div>
