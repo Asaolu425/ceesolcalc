@@ -51,6 +51,8 @@ interface PlacedComponent {
   locked: boolean;
   visible: boolean;
   panelId?: string;
+  inverterId?: string;
+  brandImg?: string;
 }
 
 type RoofType = "tile" | "metal" | "flat" | "ground";
