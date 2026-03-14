@@ -1,17 +1,19 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Zap, Settings, Cable, LayoutDashboard } from "lucide-react";
+import { Zap, Settings, Cable, LayoutDashboard, Package } from "lucide-react";
 import { Appliance, SystemConfig, DEFAULT_CONFIG, totalDailyEnergy } from "@/lib/solar-calculations";
 import LoadSizing from "@/components/calculator/LoadSizing";
 import SystemSizing from "@/components/calculator/SystemSizing";
 import CableAndROI from "@/components/calculator/CableAndROI";
 import Dashboard from "@/components/calculator/Dashboard";
+import EquipmentSelector from "@/components/calculator/EquipmentSelector";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
 const tabs = [
   { id: "load", label: "Load Sizing", icon: Zap },
   { id: "system", label: "System Sizing", icon: Settings },
+  { id: "equipment", label: "Equipment", icon: Package },
   { id: "cable-roi", label: "Cable & ROI", icon: Cable },
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
 ] as const;
@@ -68,11 +70,11 @@ const SolarDesignCalculator = () => {
           {/* Quick stats bar */}
           {appliances.length > 0 && (
             <div className="flex flex-wrap justify-center gap-4 mb-6 text-sm">
-              <span className="bg-muted/50 border border-border rounded-lg px-3 py-1.5">
+              <span className="bg-secondary/50 border border-border rounded-lg px-3 py-1.5">
                 <span className="text-muted-foreground">Appliances:</span>{" "}
                 <span className="font-semibold text-foreground">{appliances.length}</span>
               </span>
-              <span className="bg-muted/50 border border-border rounded-lg px-3 py-1.5">
+              <span className="bg-secondary/50 border border-border rounded-lg px-3 py-1.5">
                 <span className="text-muted-foreground">Daily:</span>{" "}
                 <span className="font-semibold text-primary">{dailyKwh.toFixed(1)} kWh</span>
               </span>
@@ -92,6 +94,9 @@ const SolarDesignCalculator = () => {
             )}
             {activeTab === "system" && (
               <SystemSizing appliances={appliances} config={config} setConfig={setConfig} />
+            )}
+            {activeTab === "equipment" && (
+              <EquipmentSelector appliances={appliances} config={config} setConfig={setConfig} />
             )}
             {activeTab === "cable-roi" && (
               <CableAndROI config={config} setConfig={setConfig} dailyEnergyKwh={dailyKwh} />
