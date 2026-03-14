@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Zap, Settings, Cable, LayoutDashboard, Package } from "lucide-react";
+import { Zap, Settings, Cable, LayoutDashboard, Package, PenTool } from "lucide-react";
 import { Appliance, SystemConfig, DEFAULT_CONFIG, totalDailyEnergy } from "@/lib/solar-calculations";
 import LoadSizing from "@/components/calculator/LoadSizing";
 import SystemSizing from "@/components/calculator/SystemSizing";
 import CableAndROI from "@/components/calculator/CableAndROI";
 import Dashboard from "@/components/calculator/Dashboard";
 import EquipmentSelector from "@/components/calculator/EquipmentSelector";
+import VisualDesigner from "@/components/calculator/VisualDesigner";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -14,6 +15,7 @@ const tabs = [
   { id: "load", label: "Load Sizing", icon: Zap },
   { id: "system", label: "System Sizing", icon: Settings },
   { id: "equipment", label: "Equipment", icon: Package },
+  { id: "designer", label: "Designer", icon: PenTool },
   { id: "cable-roi", label: "Cable & ROI", icon: Cable },
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
 ] as const;
