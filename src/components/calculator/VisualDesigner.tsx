@@ -373,8 +373,22 @@ const VisualDesigner = ({ appliances, config }: Props) => {
   // ─── Zoom ──────────────────────────────────────────────────
   const handleWheel = useCallback((e: React.WheelEvent) => {
     e.preventDefault();
-    const delta = e.deltaY > 0 ? -0.1 : 0.1;
-    setZoom((z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z + delta)));
+    e.stopPropagation();
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+    const delta = e.deltaY > 0 ? 0.9 : 1.1; // multiplicative for smoother zoom
+    setZoom((prevZoom) => {
+      const newZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, prevZoom * delta));
+      const scale = newZoom / prevZoom;
+      // Zoom toward mouse pointer
+      setPan((prevPan) => ({
+        x: mouseX - scale * (mouseX - prevPan.x),
+        y: mouseY - scale * (mouseY - prevPan.y),
+      }));
+      return newZoom;
+    });
   }, []);
 
   // ─── Add component from palette ────────────────────────────
