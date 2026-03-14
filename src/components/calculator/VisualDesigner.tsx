@@ -163,6 +163,8 @@ const ComponentShape = ({
 
   const c = colors[comp.type];
 
+  const imgSrc = COMPONENT_IMAGES[comp.type];
+
   return (
     <g
       transform={`translate(${comp.x}, ${comp.y}) rotate(${comp.rotation}, ${comp.width / 2}, ${comp.height / 2})`}
@@ -177,36 +179,52 @@ const ComponentShape = ({
         rx={comp.type === "conduit" ? 3 : 4}
         fill="rgba(0,0,0,0.3)"
       />
-      {/* Body */}
+      {/* Body with image */}
+      <clipPath id={`clip-${comp.id}`}>
+        <rect width={comp.width} height={comp.height} rx={comp.type === "conduit" ? 3 : 4} />
+      </clipPath>
+      {imgSrc ? (
+        <image
+          href={imgSrc}
+          width={comp.width}
+          height={comp.height}
+          clipPath={`url(#clip-${comp.id})`}
+          preserveAspectRatio="xMidYMid slice"
+        />
+      ) : (
+        <rect
+          width={comp.width} height={comp.height}
+          rx={comp.type === "conduit" ? 3 : 4}
+          fill={c.fill}
+        />
+      )}
+      {/* Border */}
       <rect
         width={comp.width} height={comp.height}
         rx={comp.type === "conduit" ? 3 : 4}
-        fill={c.fill}
+        fill="none"
         stroke={selected ? "hsl(142 72% 50%)" : c.stroke}
         strokeWidth={selected ? 2.5 : 1}
         strokeDasharray={comp.locked ? "4 2" : "none"}
       />
-      {/* Panel cell lines */}
-      {comp.type === "panel" && comp.width > 30 && (
-        <>
-          <line x1={comp.width * 0.33} y1={2} x2={comp.width * 0.33} y2={comp.height - 2} stroke={c.stroke} strokeWidth={0.5} opacity={0.4} />
-          <line x1={comp.width * 0.66} y1={2} x2={comp.width * 0.66} y2={comp.height - 2} stroke={c.stroke} strokeWidth={0.5} opacity={0.4} />
-          {Array.from({ length: Math.floor(comp.height / 15) }).map((_, i) => (
-            <line key={i} x1={2} y1={(i + 1) * 15} x2={comp.width - 2} y2={(i + 1) * 15} stroke={c.stroke} strokeWidth={0.3} opacity={0.3} />
-          ))}
-        </>
-      )}
-      {/* Label */}
+      {/* Label below image */}
+      <rect
+        x={0} y={comp.height - 14}
+        width={comp.width} height={14}
+        rx={0}
+        fill="rgba(0,0,0,0.6)"
+        clipPath={`url(#clip-${comp.id})`}
+      />
       <text
-        x={comp.width / 2} y={comp.height / 2}
-        textAnchor="middle" dominantBaseline="middle"
-        fill={c.text}
-        fontSize={Math.min(10, comp.width / 6)}
+        x={comp.width / 2} y={comp.height - 4}
+        textAnchor="middle"
+        fill="hsl(0 0% 95%)"
+        fontSize={Math.min(9, comp.width / 7)}
         fontFamily="Inter, sans-serif"
         fontWeight="600"
         pointerEvents="none"
       >
-        {comp.label.length > 12 ? comp.label.slice(0, 12) + "…" : comp.label}
+        {comp.label.length > 14 ? comp.label.slice(0, 14) + "…" : comp.label}
       </text>
       {/* Dimensions */}
       {selected && (
