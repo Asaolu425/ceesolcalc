@@ -35,8 +35,8 @@ export const DEFAULT_CONFIG: SystemConfig = {
   cableCurrentAmps: 20,
   cableLengthMeters: 10,
   cableVoltage: 24,
-  systemCost: 5000,
-  electricityCostPerKwh: 0.12, // ~₦100/kWh at market rate
+  systemCost: 3500000, // ₦3.5M typical Nigerian system
+  electricityCostPerKwh: 480, // ₦480/kWh equivalent generator cost
 };
 
 /** Consistent 20% safety buffer applied across all sizing calculations */
