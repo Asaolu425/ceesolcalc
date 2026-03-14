@@ -581,7 +581,7 @@ const VisualDesigner = ({ appliances, config }: Props) => {
     }
   }, [isPanning, panStart, dragging, resizing, screenToSvg, gridSnap]);
 
-  const handleCanvasMouseUp = useCallback(() => { setDragging(null); setIsPanning(false); }, []);
+  const handleCanvasMouseUp = useCallback(() => { setDragging(null); setIsPanning(false); setResizing(null); }, []);
 
   // Touch handlers for canvas
   const handleCanvasTouchStart = useCallback((e: React.TouchEvent) => {
