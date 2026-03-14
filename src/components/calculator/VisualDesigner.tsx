@@ -971,7 +971,8 @@ const VisualDesigner = ({ appliances, config }: Props) => {
                   {components.map(comp => (
                     <ComponentShape key={comp.id} comp={comp} selected={comp.id === selectedId}
                       onMouseDown={e => handleComponentMouseDown(e, comp)}
-                      onTouchStart={e => handleComponentTouchStart(e, comp)} />
+                      onTouchStart={e => handleComponentTouchStart(e, comp)}
+                      onResizeStart={(corner, e) => startResize(comp.id, corner, e.clientX, e.clientY)} />
                   ))}
                 </g>
                 {/* Compass */}
