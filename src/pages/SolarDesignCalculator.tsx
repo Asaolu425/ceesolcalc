@@ -100,6 +100,9 @@ const SolarDesignCalculator = () => {
             {activeTab === "equipment" && (
               <EquipmentSelector appliances={appliances} config={config} setConfig={setConfig} />
             )}
+            {activeTab === "designer" && (
+              <VisualDesigner appliances={appliances} config={config} />
+            )}
             {activeTab === "cable-roi" && (
               <CableAndROI config={config} setConfig={setConfig} dailyEnergyKwh={dailyKwh} />
             )}
