@@ -406,6 +406,8 @@ const VisualDesigner = ({ appliances, config }: Props) => {
       locked: false,
       visible: true,
       panelId: item.panelId,
+      inverterId: item.inverterId,
+      brandImg: item.brandImg,
     };
     setComponents((prev) => [...prev, newComp]);
     setSelectedId(newComp.id);
