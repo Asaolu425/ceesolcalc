@@ -6,12 +6,27 @@ import {
   Square, RectangleHorizontal, Triangle, Maximize2, Lock, Unlock,
   Eye, EyeOff, Layers, Copy, FlipHorizontal
 } from "lucide-react";
-import { SOLAR_PANELS, INVERTERS, BATTERIES, type SolarPanel } from "@/lib/solar-equipment";
+import { SOLAR_PANELS, INVERTERS, BATTERIES, type SolarPanel, type Inverter } from "@/lib/solar-equipment";
 import { Appliance, SystemConfig } from "@/lib/solar-calculations";
 import solarPanelImg from "@/assets/designer/solar-panel.png";
 import inverterImg from "@/assets/designer/inverter.png";
+import inverterGrowattImg from "@/assets/designer/inverter-growatt.png";
+import inverterDeyeImg from "@/assets/designer/inverter-deye.png";
+import inverterVictronImg from "@/assets/designer/inverter-victron.png";
+import inverterSmaImg from "@/assets/designer/inverter-sma.png";
+import inverterMustImg from "@/assets/designer/inverter-must.png";
+import inverterFelicityImg from "@/assets/designer/inverter-felicity.png";
 import batteryImg from "@/assets/designer/battery.png";
 import junctionBoxImg from "@/assets/designer/junction-box.png";
+
+const INVERTER_BRAND_IMAGES: Record<string, string> = {
+  "Growatt": inverterGrowattImg,
+  "Deye": inverterDeyeImg,
+  "Victron": inverterVictronImg,
+  "SMA": inverterSmaImg,
+  "Must Solar": inverterMustImg,
+  "Felicity": inverterFelicityImg,
+};
 
 const COMPONENT_IMAGES: Record<string, string> = {
   panel: solarPanelImg,
@@ -36,6 +51,8 @@ interface PlacedComponent {
   locked: boolean;
   visible: boolean;
   panelId?: string;
+  inverterId?: string;
+  brandImg?: string;
 }
 
 type RoofType = "tile" | "metal" | "flat" | "ground";
@@ -71,6 +88,8 @@ interface PaletteItem {
   defaultHeight: number;
   specs?: string;
   panelId?: string;
+  inverterId?: string;
+  brandImg?: string;
 }
 
 function getPaletteItems(): PaletteItem[] {
@@ -78,16 +97,26 @@ function getPaletteItems(): PaletteItem[] {
     type: "panel" as const,
     label: `${p.brand} ${p.watts}W`,
     icon: Sun,
-    // Use actual panel dimensions (convert mm to meters to px)
     defaultWidth: Math.round(parseInt(p.dimensions.split("×")[1]) / 10 * PIXELS_PER_METER / 100),
     defaultHeight: Math.round(parseInt(p.dimensions.split("×")[0]) / 10 * PIXELS_PER_METER / 100),
     specs: `${p.watts}W ${p.type} | ${p.efficiency}% eff`,
     panelId: p.id,
   }));
 
+  const inverters: PaletteItem[] = INVERTERS.map((inv) => ({
+    type: "inverter" as const,
+    label: `${inv.brand} ${inv.ratedKva}kVA`,
+    icon: Cpu,
+    defaultWidth: 40,
+    defaultHeight: 50,
+    specs: `${inv.type} | ${inv.ratedPowerW}W | ${inv.mpptChannels} MPPT`,
+    inverterId: inv.id,
+    brandImg: INVERTER_BRAND_IMAGES[inv.brand] || inverterImg,
+  }));
+
   return [
     ...panels,
-    { type: "inverter", label: "Inverter", icon: Cpu, defaultWidth: 40, defaultHeight: 50, specs: "Hybrid Inverter" },
+    ...inverters,
     { type: "battery", label: "Battery Bank", icon: Battery, defaultWidth: 50, defaultHeight: 30, specs: "LiFePO4" },
     { type: "junction-box", label: "Junction Box", icon: Square, defaultWidth: 20, defaultHeight: 20 },
     { type: "conduit", label: "Conduit", icon: Cable, defaultWidth: 80, defaultHeight: 6 },
@@ -163,7 +192,7 @@ const ComponentShape = ({
 
   const c = colors[comp.type];
 
-  const imgSrc = COMPONENT_IMAGES[comp.type];
+  const imgSrc = comp.brandImg || COMPONENT_IMAGES[comp.type];
 
   return (
     <g
@@ -344,8 +373,22 @@ const VisualDesigner = ({ appliances, config }: Props) => {
   // ─── Zoom ──────────────────────────────────────────────────
   const handleWheel = useCallback((e: React.WheelEvent) => {
     e.preventDefault();
-    const delta = e.deltaY > 0 ? -0.1 : 0.1;
-    setZoom((z) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z + delta)));
+    e.stopPropagation();
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+    const delta = e.deltaY > 0 ? 0.9 : 1.1; // multiplicative for smoother zoom
+    setZoom((prevZoom) => {
+      const newZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, prevZoom * delta));
+      const scale = newZoom / prevZoom;
+      // Zoom toward mouse pointer
+      setPan((prevPan) => ({
+        x: mouseX - scale * (mouseX - prevPan.x),
+        y: mouseY - scale * (mouseY - prevPan.y),
+      }));
+      return newZoom;
+    });
   }, []);
 
   // ─── Add component from palette ────────────────────────────
@@ -363,6 +406,8 @@ const VisualDesigner = ({ appliances, config }: Props) => {
       locked: false,
       visible: true,
       panelId: item.panelId,
+      inverterId: item.inverterId,
+      brandImg: item.brandImg,
     };
     setComponents((prev) => [...prev, newComp]);
     setSelectedId(newComp.id);
@@ -592,25 +637,53 @@ const VisualDesigner = ({ appliances, config }: Props) => {
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
-            className="w-52 shrink-0 space-y-2 max-h-[500px] overflow-y-auto pr-1"
+            className="w-56 shrink-0 max-h-[500px] overflow-y-auto pr-1"
           >
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Components</p>
-            {paletteItems.map((item, i) => (
-              <button
-                key={i}
-                onClick={() => addComponent(item)}
-                className="w-full text-left flex items-center gap-2.5 p-2.5 rounded-lg border border-border bg-card hover:border-primary/30 hover:bg-primary/5 transition-all group"
-              >
-                <div className="w-8 h-8 rounded-md bg-secondary flex items-center justify-center group-hover:bg-primary/10 transition-colors">
-                  <item.icon className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+            {/* Group by type */}
+            {(["panel", "inverter", "battery", "junction-box", "conduit"] as const).map((type) => {
+              const items = paletteItems.filter((p) => p.type === type);
+              if (items.length === 0) return null;
+              const sectionLabels: Record<string, string> = {
+                panel: "☀️ Solar Panels",
+                inverter: "⚡ Inverters",
+                battery: "🔋 Batteries",
+                "junction-box": "📦 Junction Boxes",
+                conduit: "🔌 Conduits",
+              };
+              return (
+                <div key={type} className="mb-3">
+                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 sticky top-0 bg-card/90 backdrop-blur-sm py-1 z-10">
+                    {sectionLabels[type]}
+                  </p>
+                  <div className="space-y-1">
+                    {items.map((item, i) => (
+                      <button
+                        key={i}
+                        onClick={() => addComponent(item)}
+                        className="w-full text-left flex items-center gap-2 p-2 rounded-lg border border-border bg-card hover:border-primary/30 hover:bg-primary/5 transition-all group"
+                      >
+                        <div className="w-9 h-9 rounded-md bg-secondary overflow-hidden flex items-center justify-center group-hover:ring-1 group-hover:ring-primary/30 transition-all shrink-0">
+                          {item.brandImg || COMPONENT_IMAGES[item.type] ? (
+                            <img
+                              src={item.brandImg || COMPONENT_IMAGES[item.type]}
+                              alt={item.label}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <item.icon className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[11px] font-medium text-foreground truncate">{item.label}</p>
+                          {item.specs && <p className="text-[9px] text-muted-foreground truncate">{item.specs}</p>}
+                        </div>
+                        <Plus className="w-3 h-3 text-muted-foreground ml-auto opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-foreground truncate">{item.label}</p>
-                  {item.specs && <p className="text-[10px] text-muted-foreground truncate">{item.specs}</p>}
-                </div>
-                <Plus className="w-3.5 h-3.5 text-muted-foreground ml-auto opacity-0 group-hover:opacity-100 transition-opacity" />
-              </button>
-            ))}
+              );
+            })}
           </motion.div>
         )}
 
