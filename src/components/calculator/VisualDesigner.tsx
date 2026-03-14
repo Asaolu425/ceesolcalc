@@ -849,6 +849,7 @@ const VisualDesigner = ({ appliances, config }: Props) => {
           { id: "bom" as const, icon: List, label: "BOM" },
           { id: "schematic" as const, icon: CircuitBoard, label: "Schematic" },
           { id: "presentation" as const, icon: Presentation, label: "Client View" },
+          { id: "3d" as const, icon: Box, label: "3D View" },
         ]).map(tab => (
           <button key={tab.id} onClick={() => setView(tab.id)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
