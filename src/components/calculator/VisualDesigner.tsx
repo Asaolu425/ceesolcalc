@@ -906,6 +906,7 @@ const VisualDesigner = ({ appliances, config }: Props) => {
           <div className="flex flex-wrap items-center gap-1 bg-secondary/30 border border-border rounded-xl p-1">
             <TBtn icon={MousePointer2} label="Select" active={tool === "select"} onClick={() => setTool("select")} />
             <TBtn icon={Hand} label="Pan" active={tool === "pan"} onClick={() => setTool("pan")} />
+            <TBtn icon={Move} label="Resize" active={tool === "resize"} onClick={() => setTool("resize")} />
             <Sep />
             <TBtn icon={ZoomOut} label="Zoom Out" onClick={() => setZoom(z => Math.max(MIN_ZOOM, z * 0.9))} />
             <span className="text-[10px] text-muted-foreground font-mono w-10 text-center">{(zoom * 100).toFixed(0)}%</span>
