@@ -112,14 +112,23 @@ const SolarCalculator = () => {
               ))}
             </div>
 
-            <div className="mt-8 text-center">
+            <div className="mt-8 text-center space-y-3">
               <a
                 href="#contact"
                 className="inline-flex bg-gradient-solar text-primary-foreground px-8 py-3.5 rounded-lg font-semibold hover:opacity-90 transition-opacity"
               >
                 Get Your Custom Quote
               </a>
-              <p className="text-xs text-muted-foreground mt-3">
+              <div>
+                <Link
+                  to="/calculator"
+                  className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-primary/80 transition-colors"
+                >
+                  <Calculator className="w-4 h-4" />
+                  Open Professional Solar Design Calculator →
+                </Link>
+              </div>
+              <p className="text-xs text-muted-foreground">
                 *Estimates based on average solar irradiance. Actual savings may vary.
               </p>
             </div>
