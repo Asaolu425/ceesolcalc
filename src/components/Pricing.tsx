@@ -1,60 +1,66 @@
 import { motion, useInView } from "framer-motion";
 import { useRef } from "react";
-import { Check, Smartphone, Zap, Crown } from "lucide-react";
+import { Check, Smartphone, Zap, Crown, Calculator } from "lucide-react";
+import { Link } from "react-router-dom";
+
+import panelsImg from "@/assets/landing-solar-panels.jpg";
+import inverterImg from "@/assets/landing-inverter.jpg";
+import batteriesImg from "@/assets/landing-batteries.jpg";
 
 const plans = [
   {
     name: "Starter",
     icon: Zap,
-    price: "₦1.8M",
+    price: "₦1.5M",
     period: "from",
-    desc: "Essential solar with smart monitoring",
+    desc: "Essential solar for small homes — lights, fans, TV, phone charging",
     features: [
-      "Tier-1 Solar Panels (3kW)",
-      "Standard Hybrid Inverter",
-      "Ceesol Essential Monitoring",
-      "Basic Energy Tracking",
-      "Email Support",
+      "6× Felicity 330W Panels (2kW)",
+      "Must Solar 3kVA Hybrid Inverter",
+      "4× Ritar 200Ah Gel Batteries",
+      "Ceesol Calculator Access",
+      "Free Planning & Consultation",
       "1-Year Installation Warranty",
     ],
     highlight: false,
     cta: "Get Started",
+    img: panelsImg,
   },
   {
     name: "Pro",
     icon: Smartphone,
-    price: "₦3.5M",
+    price: "₦3.8M",
     period: "from",
-    desc: "Full Ceesol features + battery ready",
+    desc: "Full home power — AC, fridge, washing machine with lithium backup",
     features: [
-      "Premium Tier-1 Panels (5kW)",
-      "Smart Hybrid Inverter",
-      "Full Ceesol App Suite",
-      "AI Optimization & Predictions",
-      "Battery Storage Ready",
-      "Priority Support & Alerts",
+      "8× JA Solar 550W Panels (4.4kW)",
+      "Growatt 5kW Hybrid Inverter",
+      "Felicity 5.12kWh LiFePO4 Battery",
+      "Full Ceesol Calculator Suite",
+      "Free Planning & Consultation",
       "5-Year Extended Warranty",
     ],
     highlight: true,
     cta: "Most Popular",
+    img: inverterImg,
   },
   {
     name: "Complete",
     icon: Crown,
-    price: "₦6.5M",
+    price: "₦7.5M",
     period: "from",
-    desc: "Premium panels + storage + advanced AI",
+    desc: "Premium whole-home power — total energy independence with lithium storage",
     features: [
-      "Premium Panels (8kW+)",
-      "Top-Tier Hybrid Inverter",
-      "Lithium Battery Storage",
-      "Advanced AI & Forecasting",
-      "Multi-Property Support",
-      "24/7 Priority Chat Support",
+      "12× Canadian Solar 600W TOPCon (7.2kW)",
+      "Deye 8kW Hybrid Inverter",
+      "2× Pylontech 5.12kWh LiFePO4",
+      "Advanced Ceesol Design & PDF Reports",
+      "Free Planning & Consultation",
       "10-Year Complete Warranty",
     ],
     highlight: false,
     cta: "Go Premium",
+    img: batteriesImg,
   },
 ];
 
@@ -77,7 +83,7 @@ const Pricing = () => {
             Choose Your Solar <span className="text-gradient-solar">Plan</span>
           </h2>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto mt-4">
-            Every plan includes the Ceesol app for intelligent energy management
+            Real equipment, real prices — every plan includes the Ceesol calculator and free consultation
           </p>
         </motion.div>
 
@@ -88,59 +94,84 @@ const Pricing = () => {
               initial={{ opacity: 0, y: 30 }}
               animate={isInView ? { opacity: 1, y: 0 } : {}}
               transition={{ duration: 0.6, delay: 0.2 + i * 0.15 }}
-              className={`relative rounded-2xl p-6 lg:p-8 transition-all ${
+              className={`relative rounded-2xl overflow-hidden transition-all ${
                 plan.highlight
                   ? "bg-card border-2 border-primary/40 shadow-[0_0_40px_-10px_hsl(var(--primary)/0.2)] scale-[1.02]"
                   : "bg-card border border-border hover:border-primary/20"
               }`}
             >
               {plan.highlight && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-solar text-primary-foreground px-4 py-1 rounded-full text-xs font-bold">
+                <div className="absolute -top-0 left-1/2 -translate-x-1/2 bg-gradient-solar text-primary-foreground px-4 py-1 rounded-b-lg text-xs font-bold z-10">
                   RECOMMENDED
                 </div>
               )}
 
-              <div className="flex items-center gap-3 mb-4">
-                <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${plan.highlight ? "bg-primary/20" : "bg-secondary"}`}>
-                  <plan.icon className={`w-5 h-5 ${plan.highlight ? "text-primary" : "text-muted-foreground"}`} />
+              {/* Equipment image */}
+              <div className="relative h-36 overflow-hidden">
+                <img src={plan.img} alt={plan.name} className="w-full h-full object-cover" loading="lazy" />
+                <div className="absolute inset-0 bg-gradient-to-t from-card via-card/60 to-transparent" />
+              </div>
+
+              <div className="p-6 lg:p-8 pt-2">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${plan.highlight ? "bg-primary/20" : "bg-secondary"}`}>
+                    <plan.icon className={`w-5 h-5 ${plan.highlight ? "text-primary" : "text-muted-foreground"}`} />
+                  </div>
+                  <h3 className="font-display text-xl font-bold text-foreground">{plan.name}</h3>
                 </div>
-                <h3 className="font-display text-xl font-bold text-foreground">{plan.name}</h3>
+
+                <div className="mb-4">
+                  <span className="text-xs text-muted-foreground">{plan.period}</span>
+                  <p className="font-display text-3xl font-bold text-foreground">{plan.price}</p>
+                </div>
+                <p className="text-sm text-muted-foreground mb-6">{plan.desc}</p>
+
+                {/* Ceesol badge */}
+                <div className="flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-lg px-3 py-2 mb-6">
+                  <Calculator className="w-4 h-4 text-primary" />
+                  <span className="text-xs font-semibold text-primary">Includes Ceesol Calculator</span>
+                </div>
+
+                <ul className="space-y-3 mb-8">
+                  {plan.features.map((f) => (
+                    <li key={f} className="flex items-start gap-3 text-sm">
+                      <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                      <span className="text-muted-foreground">{f}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <a
+                  href="#contact"
+                  className={`block text-center py-3 rounded-xl font-semibold transition-all ${
+                    plan.highlight
+                      ? "bg-gradient-solar text-primary-foreground hover:shadow-[0_0_30px_-5px_hsl(var(--primary)/0.4)]"
+                      : "bg-secondary border border-border text-foreground hover:border-primary/30"
+                  }`}
+                >
+                  {plan.cta}
+                </a>
               </div>
-
-              <div className="mb-4">
-                <span className="text-xs text-muted-foreground">{plan.period}</span>
-                <p className="font-display text-3xl font-bold text-foreground">{plan.price}</p>
-              </div>
-              <p className="text-sm text-muted-foreground mb-6">{plan.desc}</p>
-
-              {/* Ceesol badge */}
-              <div className="flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-lg px-3 py-2 mb-6">
-                <Smartphone className="w-4 h-4 text-primary" />
-                <span className="text-xs font-semibold text-primary">Includes Ceesol App</span>
-              </div>
-
-              <ul className="space-y-3 mb-8">
-                {plan.features.map((f) => (
-                  <li key={f} className="flex items-start gap-3 text-sm">
-                    <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                    <span className="text-muted-foreground">{f}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <a
-                href="#contact"
-                className={`block text-center py-3 rounded-xl font-semibold transition-all ${
-                  plan.highlight
-                    ? "bg-gradient-solar text-primary-foreground hover:shadow-[0_0_30px_-5px_hsl(var(--primary)/0.4)]"
-                    : "bg-secondary border border-border text-foreground hover:border-primary/30"
-                }`}
-              >
-                {plan.cta}
-              </a>
             </motion.div>
           ))}
         </div>
+
+        {/* Custom sizing CTA */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={isInView ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: 0.6, delay: 0.8 }}
+          className="text-center mt-12"
+        >
+          <p className="text-muted-foreground mb-4">Need a custom system? Use the Ceesol calculator for exact pricing</p>
+          <Link
+            to="/calculator"
+            className="inline-flex items-center gap-2 bg-secondary border border-border text-foreground px-6 py-3 rounded-xl font-semibold hover:border-primary/30 transition-all"
+          >
+            <Calculator className="w-4 h-4 text-primary" />
+            Open Ceesol Calculator
+          </Link>
+        </motion.div>
       </div>
     </section>
   );

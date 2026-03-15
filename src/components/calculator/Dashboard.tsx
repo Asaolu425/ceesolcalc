@@ -26,48 +26,26 @@ const chartTooltipStyle = {
 };
 const axisTick = { fontSize: 11, fill: "hsl(160 5% 50%)" };
 
-// Nigerian market prices (rough estimates in Naira)
-const EQUIPMENT_PRICES: Record<string, Record<string, number>> = {
-  panels: {
-    "Budget": 85000, "Mid-Range": 130000, "Premium": 250000,
-  },
-  inverters: {
-    "Budget-3kVA": 350000, "Budget-5kVA": 500000,
-    "Mid-Range-3kVA": 650000, "Mid-Range-5kVA": 850000, "Mid-Range-8kVA": 1500000, "Mid-Range-12kVA": 2200000,
-    "Premium-3kVA": 900000, "Premium-5kVA": 1200000,
-  },
-  batteries: {
-    "Gel-200Ah": 120000, "Tubular-200Ah": 100000,
-    "Lithium-100Ah": 450000, "Lithium-200Ah": 850000, "Lithium-120Ah": 550000,
-    "Lithium-64Ah": 650000,
-  },
-};
-
+// Use real prices from equipment catalog
 function estimatePanelPrice(watts: number, tier: string): number {
-  if (tier === "Premium") return 250000;
-  if (tier === "Mid-Range") return watts >= 580 ? 160000 : 130000;
-  return watts >= 400 ? 100000 : 85000;
+  const match = SOLAR_PANELS.find(p => p.tier === tier && p.watts === watts);
+  if (match) return match.priceNaira;
+  // Fallback to closest tier match
+  const tierPanels = SOLAR_PANELS.filter(p => p.tier === tier);
+  if (tierPanels.length) return tierPanels[0].priceNaira;
+  return 140_000;
 }
 
 function estimateInverterPrice(kva: number, tier: string): number {
-  if (tier === "Premium") return kva >= 5 ? 1200000 : 900000;
-  if (tier === "Mid-Range") {
-    if (kva >= 12) return 2200000;
-    if (kva >= 8) return 1500000;
-    if (kva >= 5) return 850000;
-    return 650000;
-  }
-  return kva >= 5 ? 500000 : 350000;
+  const match = INVERTERS.find(i => i.tier === tier && i.ratedKva >= kva);
+  if (match) return match.priceNaira;
+  const tierInvs = INVERTERS.filter(i => i.tier === tier).sort((a, b) => b.ratedKva - a.ratedKva);
+  if (tierInvs.length) return tierInvs[0].priceNaira;
+  return 530_000;
 }
 
 function estimateBatteryPrice(bat: typeof BATTERIES[0]): number {
-  if (bat.type.includes("Lithium")) {
-    if (bat.capacityAh >= 200) return 850000;
-    if (bat.capacityAh >= 120) return 550000;
-    return 450000;
-  }
-  if (bat.type === "Tubular") return 100000;
-  return 120000;
+  return bat.priceNaira;
 }
 
 // Format Naira
