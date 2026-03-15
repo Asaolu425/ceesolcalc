@@ -1,28 +1,43 @@
 import { motion, useInView } from "framer-motion";
 import { useRef, useState } from "react";
-import { ArrowRight, Download, Send, MapPin, Phone, Mail, CheckCircle } from "lucide-react";
+import { ArrowRight, Download, Send, MapPin, Phone, Mail, CheckCircle, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 const FinalCTA = () => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({ name: "", email: "", phone: "", city: "", message: "" });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
-    toast.success("Request sent! Our team will contact you shortly.");
+    setLoading(true);
+    try {
+      const { error } = await supabase.from("contact_inquiries").insert({
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim() || null,
+        city: formData.city.trim() || null,
+        message: formData.message.trim() || null,
+      });
+      if (error) throw error;
+      setSubmitted(true);
+      toast.success("Request sent! Our team will contact you shortly.");
+    } catch (err: any) {
+      toast.error(err.message || "Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <section id="contact" className="py-24 relative overflow-hidden" ref={ref}>
-      {/* Background glow */}
       <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[150px]" />
       <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-solar-gold/5 rounded-full blur-[120px]" />
 
       <div className="container mx-auto px-4 md:px-8 relative z-10">
-        {/* CTA Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={isInView ? { opacity: 1, y: 0 } : {}}
@@ -48,7 +63,6 @@ const FinalCTA = () => {
           </div>
         </motion.div>
 
-        {/* Contact Form */}
         <motion.div
           id="quote-form"
           initial={{ opacity: 0, y: 30 }}
@@ -71,15 +85,33 @@ const FinalCTA = () => {
                 <div className="flex items-start gap-3">
                   <Phone className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-sm font-medium text-foreground">+234 XXX XXX XXXX</p>
+                    <a href="tel:+2349050471379" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
+                      +234 905 047 1379
+                    </a>
                     <p className="text-xs text-muted-foreground">Mon-Sat, 8am - 6pm</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
                   <Mail className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-sm font-medium text-foreground">info@ceejaysolar.com</p>
+                    <a href="mailto:asaoluemmanuel2k@gmail.com" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
+                      asaoluemmanuel2k@gmail.com
+                    </a>
                     <p className="text-xs text-muted-foreground">We respond within 24hrs</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <MessageCircle className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                  <div>
+                    <a
+                      href="https://wa.me/2349166354417"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm font-medium text-foreground hover:text-primary transition-colors"
+                    >
+                      WhatsApp Us
+                    </a>
+                    <p className="text-xs text-muted-foreground">Quick responses on WhatsApp</p>
                   </div>
                 </div>
               </div>
@@ -109,6 +141,7 @@ const FinalCTA = () => {
                       <label className="text-xs text-muted-foreground mb-1 block">Full Name</label>
                       <input
                         required
+                        maxLength={100}
                         value={formData.name}
                         onChange={e => setFormData({ ...formData, name: e.target.value })}
                         className="w-full bg-secondary border border-border rounded-lg px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
@@ -120,6 +153,7 @@ const FinalCTA = () => {
                       <input
                         required
                         type="email"
+                        maxLength={255}
                         value={formData.email}
                         onChange={e => setFormData({ ...formData, email: e.target.value })}
                         className="w-full bg-secondary border border-border rounded-lg px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
@@ -129,7 +163,7 @@ const FinalCTA = () => {
                     <div>
                       <label className="text-xs text-muted-foreground mb-1 block">Phone</label>
                       <input
-                        required
+                        maxLength={20}
                         value={formData.phone}
                         onChange={e => setFormData({ ...formData, phone: e.target.value })}
                         className="w-full bg-secondary border border-border rounded-lg px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
@@ -139,7 +173,7 @@ const FinalCTA = () => {
                     <div>
                       <label className="text-xs text-muted-foreground mb-1 block">City / State</label>
                       <input
-                        required
+                        maxLength={100}
                         value={formData.city}
                         onChange={e => setFormData({ ...formData, city: e.target.value })}
                         className="w-full bg-secondary border border-border rounded-lg px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50"
@@ -151,6 +185,7 @@ const FinalCTA = () => {
                     <label className="text-xs text-muted-foreground mb-1 block">Message (optional)</label>
                     <textarea
                       rows={3}
+                      maxLength={1000}
                       value={formData.message}
                       onChange={e => setFormData({ ...formData, message: e.target.value })}
                       className="w-full bg-secondary border border-border rounded-lg px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 resize-none"
@@ -159,9 +194,14 @@ const FinalCTA = () => {
                   </div>
                   <button
                     type="submit"
-                    className="w-full bg-gradient-solar text-primary-foreground py-3 rounded-xl font-semibold flex items-center justify-center gap-2 hover:shadow-[0_0_30px_-5px_hsl(var(--primary)/0.4)] transition-all"
+                    disabled={loading}
+                    className="w-full bg-gradient-solar text-primary-foreground py-3 rounded-xl font-semibold flex items-center justify-center gap-2 hover:shadow-[0_0_30px_-5px_hsl(var(--primary)/0.4)] transition-all disabled:opacity-50"
                   >
-                    <Send className="w-4 h-4" /> Submit Request
+                    {loading ? (
+                      <div className="w-5 h-5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
+                    ) : (
+                      <><Send className="w-4 h-4" /> Submit Request</>
+                    )}
                   </button>
                 </form>
               )}
