@@ -40,7 +40,7 @@ const Hero = () => {
               className="inline-flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-full px-4 py-1.5 mb-6 glow-cyan-sm"
             >
               <Sun className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium text-foreground">CeeJay Solar × Ceesol App</span>
+              <span className="text-sm font-medium text-foreground">CeeJay Solar × Ceesol Calculator</span>
             </motion.div>
 
             <motion.h1
