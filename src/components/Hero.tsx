@@ -60,8 +60,8 @@ const Hero = () => {
               transition={{ duration: 0.7, delay: 0.4 }}
               className="text-lg sm:text-xl text-muted-foreground mb-8 max-w-lg leading-relaxed"
             >
-              CeeJay Solar installs premium solar systems you control with{" "}
-              <span className="text-primary font-semibold">Ceesol</span> — the intelligent app that puts real-time energy management in your hands.
+              CeeJay Solar installs premium solar systems designed with{" "}
+              <span className="text-primary font-semibold">Ceesol</span> — our intelligent solar calculator that sizes, prices, and optimizes your perfect system.
             </motion.p>
 
             <motion.div
