@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, batteryStorageKwh, backupTime, solarSizeRequired, panelsRequired, solarDailyProduction, solarRechargeTime, getSystemWarnings, generateHourlyConsumption, generateMonthlyConsumption } from "@/lib/solar-calculations";
 import { SOLAR_PANELS, INVERTERS, BATTERIES } from "@/lib/solar-equipment";
-import { AlertTriangle, AlertCircle, CheckCircle2, Cpu, Battery, Sun, Zap, Download, FileText, Fuel, TrendingUp, Clock } from "lucide-react";
+import { AlertTriangle, AlertCircle, CheckCircle2, Cpu, Battery, Sun, Zap, Download, FileText, Fuel, TrendingUp, Clock, FileDown } from "lucide-react";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, AreaChart, Area, CartesianGrid } from "recharts";
 import html2canvas from "html2canvas";
 import { useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import QuoteForm from "./QuoteForm";
+import { exportFullPDF } from "@/lib/pdf-export";
 
 interface Props {
   appliances: Appliance[];
