@@ -6,9 +6,9 @@ import logo from "@/assets/cj-solar-logo.png";
 
 const navLinks = [
   { label: "Home", href: "#home" },
-  { label: "Services", href: "#services" },
-  { label: "About", href: "#about" },
-  { label: "Benefits", href: "#benefits" },
+  { label: "Features", href: "#ceesol" },
+  { label: "How It Works", href: "#how-it-works" },
+  { label: "Pricing", href: "#pricing" },
   { label: "Calculator", href: "/calculator", isRoute: true },
   { label: "Testimonials", href: "#testimonials" },
   { label: "Contact", href: "#contact" },
@@ -27,9 +27,9 @@ const Navbar = () => {
       <div className="container mx-auto px-4 md:px-8">
         <div className="flex items-center justify-between h-16 md:h-20">
           <a href="#home" className="flex items-center gap-2">
-            <img src={logo} alt="Ceejay Solar" className="h-10 w-10 object-contain" />
+            <img src={logo} alt="CeeJay Solar" className="h-10 w-10 object-contain" />
             <span className="font-display text-xl font-bold text-foreground">
-              Ceejay <span className="text-gradient-solar">Solar</span>
+              CeeJay <span className="text-gradient-solar">Solar</span>
             </span>
           </a>
 
@@ -56,7 +56,7 @@ const Navbar = () => {
             )}
             <a
               href="#contact"
-              className="bg-gradient-solar text-primary-foreground px-5 py-2.5 rounded-lg text-sm font-semibold hover:opacity-90 transition-all glow-green-sm"
+              className="bg-gradient-solar text-primary-foreground px-5 py-2.5 rounded-lg text-sm font-semibold hover:opacity-90 transition-all glow-cyan-sm"
             >
               Get Free Quote
             </a>

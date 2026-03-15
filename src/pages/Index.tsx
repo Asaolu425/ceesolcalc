@@ -1,11 +1,11 @@
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
-import Services from "@/components/Services";
-import About from "@/components/About";
-import Benefits from "@/components/Benefits";
-import SolarCalculator from "@/components/SolarCalculator";
+import FeaturesGrid from "@/components/FeaturesGrid";
+import AppShowcase from "@/components/AppShowcase";
+import HowItWorks from "@/components/HowItWorks";
 import Testimonials from "@/components/Testimonials";
-import Contact from "@/components/Contact";
+import Pricing from "@/components/Pricing";
+import FinalCTA from "@/components/FinalCTA";
 import Footer from "@/components/Footer";
 
 const Index = () => {
@@ -13,12 +13,14 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <Navbar />
       <Hero />
-      <Services />
-      <About />
-      <Benefits />
-      <SolarCalculator />
+      <FeaturesGrid />
+      <AppShowcase />
+      <section id="how-it-works">
+        <HowItWorks />
+      </section>
       <Testimonials />
-      <Contact />
+      <Pricing />
+      <FinalCTA />
       <Footer />
     </div>
   );
