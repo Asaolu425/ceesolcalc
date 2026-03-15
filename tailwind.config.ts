@@ -58,6 +58,11 @@ export default {
           surface: "hsl(var(--energy-surface))",
           cyan: "hsl(var(--energy-cyan))",
         },
+        solar: {
+          gold: "hsl(var(--solar-gold))",
+          navy: "hsl(var(--navy-deep))",
+          "navy-light": "hsl(var(--navy-light))",
+        },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
