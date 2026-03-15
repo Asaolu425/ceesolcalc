@@ -78,7 +78,6 @@ const Testimonials = () => {
 };
 
 export default Testimonials;
-    name: "Sarah Mitchell",
     role: "Homeowner",
     content: "Ceejay Solar transformed our energy bills completely. The installation was seamless, and the team was incredibly professional. We're saving over $200 a month!",
     rating: 5,
