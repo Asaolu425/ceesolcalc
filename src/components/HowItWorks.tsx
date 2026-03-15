@@ -16,7 +16,7 @@ const steps = [
     num: "02",
     icon: Wrench,
     title: "Install",
-    desc: "Professional 1-2 day installation with Ceesol-compatible hardware and equipment",
+    desc: "Professional 1-2 day installation with equipment sized by the Ceesol calculator",
     color: "text-solar-gold",
     border: "border-solar-gold/30",
     bg: "bg-solar-gold/10",
