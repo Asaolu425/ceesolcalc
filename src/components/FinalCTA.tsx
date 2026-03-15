@@ -89,8 +89,8 @@ const FinalCTA = () => {
                 <div className="flex items-start gap-3">
                   <MapPin className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-sm font-medium text-foreground">CeeJay Solar Office</p>
-                    <p className="text-xs text-muted-foreground">Lagos & Abuja, Nigeria</p>
+                     <p className="text-sm font-medium text-foreground">CeeJay Solar Office</p>
+                     <p className="text-xs text-muted-foreground">6 Ahmed Tijani Street, Ahmaddiya, Lagos State</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
