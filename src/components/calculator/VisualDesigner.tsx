@@ -5,7 +5,7 @@ import {
   Sun, Cpu, Battery, Cable, MousePointer2, Hand, Plus,
   Square, Maximize2, Lock, Unlock, Eye, EyeOff, Layers, Copy,
   Save, FolderOpen, Share2, FileText, Presentation, List,
-  CircuitBoard, Gauge, Shield, Ruler, Move, Box
+  CircuitBoard, Gauge, Shield, Ruler, Move, Box, RefreshCw
 } from "lucide-react";
 import { lazy } from "react";
 const ThreeDView = lazy(() => import("./ThreeDView"));
@@ -469,8 +469,149 @@ const PresentationView = ({ components, roof, appliances, config, meta }: {
     </div>
   );
 };
+// ─── Auto-Wiring Renderer ───────────────────────────────────────
+const WIRE_COLORS: Record<string, string> = {
+  dc: "hsl(45 90% 55%)",   // yellow for DC
+  ac: "hsl(200 80% 55%)",  // blue for AC
+  battery: "hsl(142 72% 50%)", // green for battery
+};
 
-// ─── Main Component ─────────────────────────────────────────────
+function getComponentCenter(c: PlacedComponent): Point {
+  return { x: c.x + c.width / 2, y: c.y + c.height / 2 };
+}
+
+/** Generate wiring paths between component groups following the electrical flow */
+function generateWiringPaths(components: PlacedComponent[]): { from: Point; to: Point; color: string; label: string; dashed?: boolean }[] {
+  const wires: { from: Point; to: Point; color: string; label: string; dashed?: boolean }[] = [];
+  
+  const panels = components.filter(c => c.type === "panel" && c.visible);
+  const junctionBoxes = components.filter(c => c.type === "junction-box" && c.visible);
+  const surgeProtectors = components.filter(c => c.type === "surge-protector" && c.visible);
+  const circuitBreakers = components.filter(c => c.type === "circuit-breaker" && c.visible);
+  const inverters = components.filter(c => c.type === "inverter" && c.visible);
+  const batteries = components.filter(c => c.type === "battery" && c.visible);
+  const energyMeters = components.filter(c => c.type === "energy-meter" && c.visible);
+  const distBoards = components.filter(c => c.type === "distribution-board" && c.visible);
+
+  // Flow: Panels → Junction Box → DC SPD/Breaker → Inverter → Batteries
+  //                                                 Inverter → AC Breaker → Meter → DB
+
+  const jb = junctionBoxes[0];
+  const inv = inverters[0];
+
+  // Panels → Junction Box (or first inverter if no JB)
+  const panelTarget = jb || inv;
+  if (panelTarget) {
+    const targetCenter = getComponentCenter(panelTarget);
+    panels.forEach(p => {
+      const pc = getComponentCenter(p);
+      wires.push({ from: { x: pc.x, y: pc.y + p.height / 2 }, to: { x: targetCenter.x, y: targetCenter.y - panelTarget.height / 2 }, color: WIRE_COLORS.dc, label: "DC" });
+    });
+  }
+
+  // Junction Box → DC components (SPD, breakers)
+  if (jb) {
+    const jbCenter = getComponentCenter(jb);
+    const dcTargets = [...surgeProtectors, ...circuitBreakers.filter(cb => cb.label.includes("DC"))];
+    dcTargets.forEach(t => {
+      const tc = getComponentCenter(t);
+      wires.push({ from: { x: jbCenter.x, y: jbCenter.y + jb.height / 2 }, to: { x: tc.x, y: tc.y - t.height / 2 }, color: WIRE_COLORS.dc, label: "" });
+    });
+
+    // If no DC components, JB → Inverter
+    if (dcTargets.length === 0 && inv) {
+      const ic = getComponentCenter(inv);
+      wires.push({ from: { x: jbCenter.x, y: jbCenter.y + jb.height / 2 }, to: { x: ic.x, y: ic.y - inv.height / 2 }, color: WIRE_COLORS.dc, label: "DC" });
+    }
+  }
+
+  // DC SPD/Breakers → Inverter
+  if (inv) {
+    const invCenter = getComponentCenter(inv);
+    const dcComps = [...surgeProtectors, ...circuitBreakers.filter(cb => cb.label.includes("DC"))];
+    dcComps.forEach(dc => {
+      const dcc = getComponentCenter(dc);
+      wires.push({ from: { x: dcc.x, y: dcc.y + dc.height / 2 }, to: { x: invCenter.x, y: invCenter.y - inv.height / 2 }, color: WIRE_COLORS.dc, label: "" });
+    });
+
+    // Inverter → Batteries
+    batteries.forEach(b => {
+      const bc = getComponentCenter(b);
+      wires.push({ from: { x: invCenter.x, y: invCenter.y + inv.height / 2 }, to: { x: bc.x, y: bc.y - b.height / 2 }, color: WIRE_COLORS.battery, label: "BAT" });
+    });
+
+    // Inverter → AC Breaker (or DB/Meter)
+    const acBreakers = circuitBreakers.filter(cb => cb.label.includes("AC"));
+    const acTargets = acBreakers.length > 0 ? acBreakers : [...energyMeters, ...distBoards];
+    acTargets.forEach(t => {
+      const tc = getComponentCenter(t);
+      wires.push({ from: { x: invCenter.x, y: invCenter.y + inv.height / 2 }, to: { x: tc.x, y: tc.y - t.height / 2 }, color: WIRE_COLORS.ac, label: "AC" });
+    });
+
+    // AC Breaker → Energy Meter / DB
+    if (acBreakers.length > 0) {
+      const acb = acBreakers[0];
+      const acbCenter = getComponentCenter(acb);
+      [...energyMeters, ...distBoards].forEach(t => {
+        const tc = getComponentCenter(t);
+        wires.push({ from: { x: acbCenter.x, y: acbCenter.y + acb.height / 2 }, to: { x: tc.x, y: tc.y - t.height / 2 }, color: WIRE_COLORS.ac, label: "" });
+      });
+    }
+
+    // Energy Meter → Distribution Board
+    if (energyMeters.length > 0 && distBoards.length > 0) {
+      const mc = getComponentCenter(energyMeters[0]);
+      const dc = getComponentCenter(distBoards[0]);
+      wires.push({ from: { x: mc.x + energyMeters[0].width / 2, y: mc.y }, to: { x: dc.x - distBoards[0].width / 2, y: dc.y }, color: WIRE_COLORS.ac, label: "" });
+    }
+  }
+
+  return wires;
+}
+
+const WiringLayer = ({ components }: { components: PlacedComponent[] }) => {
+  const wires = generateWiringPaths(components);
+  return (
+    <g className="wiring-layer">
+      {/* Arrow marker defs */}
+      <defs>
+        {Object.entries(WIRE_COLORS).map(([key, color]) => (
+          <marker key={key} id={`arrow-${key}`} markerWidth="6" markerHeight="4" refX="5" refY="2" orient="auto">
+            <polygon points="0 0, 6 2, 0 4" fill={color} opacity=".7" />
+          </marker>
+        ))}
+      </defs>
+      {wires.map((w, i) => {
+        const colorKey = w.color === WIRE_COLORS.dc ? "dc" : w.color === WIRE_COLORS.battery ? "battery" : "ac";
+        // Curved path using midpoint offset
+        const midX = (w.from.x + w.to.x) / 2;
+        const midY = (w.from.y + w.to.y) / 2;
+        const dx = Math.abs(w.from.x - w.to.x);
+        const curveOffset = dx > 20 ? 15 : 0;
+        const path = `M${w.from.x},${w.from.y} Q${midX + curveOffset},${midY} ${w.to.x},${w.to.y}`;
+        
+        return (
+          <g key={i}>
+            {/* Glow effect */}
+            <path d={path} fill="none" stroke={w.color} strokeWidth={4} opacity={0.1} />
+            {/* Main wire */}
+            <path d={path} fill="none" stroke={w.color} strokeWidth={1.5} opacity={0.6}
+              strokeDasharray={w.dashed ? "4 3" : "none"}
+              markerEnd={`url(#arrow-${colorKey})`} />
+            {/* Label */}
+            {w.label && (
+              <text x={midX + curveOffset + 5} y={midY - 4} fill={w.color} fontSize={7} fontFamily="Inter" fontWeight="600" opacity={0.8}>
+                {w.label}
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
+
 interface Props {
   appliances: Appliance[];
   config: SystemConfig;
@@ -488,6 +629,7 @@ const VisualDesigner = ({ appliances, config }: Props) => {
   const [pan, setPan] = useState<Point>({ x: 40, y: 20 });
   const [gridSnap, setGridSnap] = useState(true);
   const [showGrid, setShowGrid] = useState(true);
+  const [showWiring, setShowWiring] = useState(true);
   const [roof, setRoof] = useState<RoofConfig>({ type: "metal", widthM: 10, heightM: 8, pitchDeg: 15 });
   const [dragging, setDragging] = useState<{ id: string; offsetX: number; offsetY: number } | null>(null);
   const [resizing, setResizing] = useState<{ id: string; corner: string; startX: number; startY: number; origW: number; origH: number; origX: number; origY: number } | null>(null);
@@ -687,16 +829,14 @@ const VisualDesigner = ({ appliances, config }: Props) => {
 
   // ─── Auto-generate design from system calculations ──────
   const hasAutoGenerated = useRef(false);
-  useEffect(() => {
-    if (appliances.length === 0 || components.length > 0 || hasAutoGenerated.current) return;
-    hasAutoGenerated.current = true;
 
+  const generateDesign = useCallback(() => {
     const loadW = totalRunningLoad(appliances);
     const dailyWh = totalDailyEnergy(appliances);
     if (loadW === 0) return;
 
     const recommendations = autoMatchSystem(loadW, dailyWh, config.backupHours, config.peakSunHours);
-    const rec = recommendations[1] || recommendations[0]; // prefer Mid-Range
+    const rec = recommendations[1] || recommendations[0];
     if (!rec) return;
 
     const newComps: PlacedComponent[] = [];
@@ -727,13 +867,52 @@ const VisualDesigner = ({ appliances, config }: Props) => {
       }
     }
 
-    // --- Place inverter below roof area ---
+    // --- Place junction box (combiner) ---
+    const jbPalette = palette.find(p => p.type === "junction-box");
+    if (jbPalette) {
+      newComps.push({
+        id: uid(), type: "junction-box",
+        x: snapToGrid(roofWidthPx / 2 - jbPalette.defaultWidth / 2, GRID_SIZE),
+        y: snapToGrid(roofHeightPx + 30, GRID_SIZE),
+        width: jbPalette.defaultWidth, height: jbPalette.defaultHeight,
+        rotation: 0, label: "PV Combiner", specs: jbPalette.specs,
+        locked: false, visible: true,
+      });
+    }
+
+    // --- Place DC surge protector ---
+    const dcSpd = palette.find(p => p.type === "surge-protector" && p.label.includes("DC"));
+    if (dcSpd) {
+      newComps.push({
+        id: uid(), type: "surge-protector",
+        x: snapToGrid(roofWidthPx / 2 - dcSpd.defaultWidth / 2 - 60, GRID_SIZE),
+        y: snapToGrid(roofHeightPx + 70, GRID_SIZE),
+        width: dcSpd.defaultWidth, height: dcSpd.defaultHeight,
+        rotation: 0, label: dcSpd.label, specs: dcSpd.specs,
+        locked: false, visible: true,
+      });
+    }
+
+    // --- Place DC breaker ---
+    const dcBreaker = palette.find(p => p.type === "circuit-breaker" && p.label.includes("DC"));
+    if (dcBreaker) {
+      newComps.push({
+        id: uid(), type: "circuit-breaker",
+        x: snapToGrid(roofWidthPx / 2 - dcBreaker.defaultWidth / 2 + 60, GRID_SIZE),
+        y: snapToGrid(roofHeightPx + 70, GRID_SIZE),
+        width: dcBreaker.defaultWidth, height: dcBreaker.defaultHeight,
+        rotation: 0, label: dcBreaker.label, specs: dcBreaker.specs,
+        locked: false, visible: true,
+      });
+    }
+
+    // --- Place inverter ---
     const invPalette = palette.find(p => p.inverterId === rec.inverter.id) || palette.find(p => p.type === "inverter");
     if (invPalette) {
       newComps.push({
         id: uid(), type: "inverter",
         x: snapToGrid(roofWidthPx / 2 - invPalette.defaultWidth / 2, GRID_SIZE),
-        y: snapToGrid(roofHeightPx + 40, GRID_SIZE),
+        y: snapToGrid(roofHeightPx + 120, GRID_SIZE),
         width: invPalette.defaultWidth, height: invPalette.defaultHeight,
         rotation: 0, label: invPalette.label, specs: invPalette.specs,
         locked: false, visible: true, inverterId: invPalette.inverterId,
@@ -748,7 +927,7 @@ const VisualDesigner = ({ appliances, config }: Props) => {
         newComps.push({
           id: uid(), type: "battery",
           x: snapToGrid(roofWidthPx / 2 - ((rec.batteryCount * (batPalette.defaultWidth + 10)) / 2) + i * (batPalette.defaultWidth + 10), GRID_SIZE),
-          y: snapToGrid(roofHeightPx + 120, GRID_SIZE),
+          y: snapToGrid(roofHeightPx + 200, GRID_SIZE),
           width: batPalette.defaultWidth, height: batPalette.defaultHeight,
           rotation: 0, label: batPalette.label, specs: batPalette.specs,
           locked: false, visible: true, batteryId: batPalette.batteryId,
@@ -756,31 +935,58 @@ const VisualDesigner = ({ appliances, config }: Props) => {
       }
     }
 
-    // --- Place standard electrical components ---
-    const electricalItems = [
-      { type: "junction-box", xOffset: -120 },
-      { type: "circuit-breaker", xOffset: -60 },
-      { type: "distribution-board", xOffset: 60 },
-      { type: "energy-meter", xOffset: 140 },
-      { type: "surge-protector", xOffset: 200 },
-    ];
-    electricalItems.forEach(({ type, xOffset }) => {
-      const item = palette.find(p => p.type === type);
-      if (item) {
-        newComps.push({
-          id: uid(), type: item.type,
-          x: snapToGrid(roofWidthPx / 2 + xOffset, GRID_SIZE),
-          y: snapToGrid(roofHeightPx + 200, GRID_SIZE),
-          width: item.defaultWidth, height: item.defaultHeight,
-          rotation: 0, label: item.label, specs: item.specs,
-          locked: false, visible: true,
-        });
-      }
-    });
+    // --- Place AC breaker ---
+    const acBreaker = palette.find(p => p.type === "circuit-breaker" && p.label.includes("AC"));
+    if (acBreaker) {
+      newComps.push({
+        id: uid(), type: "circuit-breaker",
+        x: snapToGrid(roofWidthPx / 2 - acBreaker.defaultWidth / 2, GRID_SIZE),
+        y: snapToGrid(roofHeightPx + 270, GRID_SIZE),
+        width: acBreaker.defaultWidth, height: acBreaker.defaultHeight,
+        rotation: 0, label: acBreaker.label, specs: acBreaker.specs,
+        locked: false, visible: true,
+      });
+    }
+
+    // --- Place energy meter ---
+    const meter = palette.find(p => p.type === "energy-meter");
+    if (meter) {
+      newComps.push({
+        id: uid(), type: "energy-meter",
+        x: snapToGrid(roofWidthPx / 2 - meter.defaultWidth / 2 - 60, GRID_SIZE),
+        y: snapToGrid(roofHeightPx + 310, GRID_SIZE),
+        width: meter.defaultWidth, height: meter.defaultHeight,
+        rotation: 0, label: meter.label, specs: meter.specs,
+        locked: false, visible: true,
+      });
+    }
+
+    // --- Place distribution board ---
+    const db = palette.find(p => p.type === "distribution-board");
+    if (db) {
+      newComps.push({
+        id: uid(), type: "distribution-board",
+        x: snapToGrid(roofWidthPx / 2 - db.defaultWidth / 2 + 60, GRID_SIZE),
+        y: snapToGrid(roofHeightPx + 310, GRID_SIZE),
+        width: db.defaultWidth, height: db.defaultHeight,
+        rotation: 0, label: db.label, specs: db.specs,
+        locked: false, visible: true,
+      });
+    }
 
     setComponents(newComps);
     toast.success(`Auto-generated design: ${rec.panelCount} panels, 1 inverter, ${rec.batteryCount} batteries (${rec.tier})`);
+  }, [appliances, config, gridSnap, roofWidthPx, roofHeightPx]);
+
+  useEffect(() => {
+    if (appliances.length === 0 || components.length > 0 || hasAutoGenerated.current) return;
+    hasAutoGenerated.current = true;
+    generateDesign();
   }, [appliances, config]);
+
+  const regenerateDesign = useCallback(() => {
+    generateDesign();
+  }, [generateDesign]);
 
 
   const saveProject = useCallback(async () => {
@@ -992,7 +1198,11 @@ const VisualDesigner = ({ appliances, config }: Props) => {
                 className="bg-secondary border border-border rounded-lg px-2 py-1 text-xs text-foreground w-16" />
             </div>
             <button onClick={autoFillPanels} className="flex items-center gap-1 bg-primary/10 border border-primary/20 text-primary rounded-lg px-2 py-1 text-xs font-medium hover:bg-primary/20">
-              <Grid3X3 className="w-3 h-3" /> Auto-Fill
+              <Grid3X3 className="w-3 h-3" /> Auto-Fill Panels
+            </button>
+            <button onClick={regenerateDesign} disabled={appliances.length === 0}
+              className="flex items-center gap-1 bg-accent/10 border border-accent/20 text-accent-foreground rounded-lg px-2 py-1 text-xs font-medium hover:bg-accent/20 disabled:opacity-40">
+              <RefreshCw className="w-3 h-3" /> Regenerate Design
             </button>
             <button onClick={clearAll} className="flex items-center gap-1 bg-destructive/10 border border-destructive/20 text-destructive rounded-lg px-2 py-1 text-xs font-medium hover:bg-destructive/20">
               <Trash2 className="w-3 h-3" /> Clear
@@ -1012,6 +1222,7 @@ const VisualDesigner = ({ appliances, config }: Props) => {
             <Sep />
             <TBtn icon={Grid3X3} label="Grid" active={showGrid} onClick={() => setShowGrid(g => !g)} />
             <TBtn icon={showGrid ? Eye : EyeOff} label="Snap" active={gridSnap} onClick={() => setGridSnap(g => !g)} />
+            <TBtn icon={Cable} label="Wiring" active={showWiring} onClick={() => setShowWiring(w => !w)} />
             <Sep />
             <TBtn icon={RotateCcw} label="Rotate" onClick={rotateSelected} disabled={!selectedId} />
             <TBtn icon={Copy} label="Duplicate" onClick={duplicateSelected} disabled={!selectedId} />
@@ -1050,7 +1261,7 @@ const VisualDesigner = ({ appliances, config }: Props) => {
               onWheel={handleWheel}
             >
               <svg ref={svgRef} width="100%" height="100%"
-                viewBox={`0 0 ${roofWidthPx + 60} ${roofHeightPx + 60}`}
+                viewBox={`0 0 ${roofWidthPx + 60} ${roofHeightPx + 420}`}
                 style={{ transform: `scale(${zoom}) translate(${pan.x / zoom}px,${pan.y / zoom}px)`, transformOrigin: "0 0" }}>
                 <defs>
                   <RoofPattern type={roof.type} />
@@ -1058,7 +1269,7 @@ const VisualDesigner = ({ appliances, config }: Props) => {
                     <path d={`M${GRID_SIZE} 0L0 0 0 ${GRID_SIZE}`} fill="none" stroke="hsl(160 6% 20%)" strokeWidth=".5" opacity=".4" />
                   </pattern>
                 </defs>
-                <rect width={roofWidthPx + 60} height={roofHeightPx + 60} fill="hsl(160 10% 5%)" />
+                <rect width={roofWidthPx + 60} height={roofHeightPx + 420} fill="hsl(160 10% 5%)" />
                 <g transform="translate(30,30)">
                   <rect width={roofWidthPx} height={roofHeightPx} fill="url(#roofPattern)" rx={4} />
                   <rect width={roofWidthPx} height={roofHeightPx} fill="none" stroke="hsl(160 6% 25%)" strokeWidth={2} rx={4} />
@@ -1072,6 +1283,9 @@ const VisualDesigner = ({ appliances, config }: Props) => {
                     <line x1={PIXELS_PER_METER} y1={-3} x2={PIXELS_PER_METER} y2={3} stroke="hsl(160 5% 50%)" strokeWidth={1.5} />
                     <text x={PIXELS_PER_METER / 2} y={12} textAnchor="middle" fill="hsl(160 5% 50%)" fontSize={9} fontFamily="Inter">1 meter</text>
                   </g>
+                  {/* Wiring layer (behind components) */}
+                  {showWiring && <WiringLayer components={components} />}
+                  {/* Components */}
                   {components.map(comp => (
                     <ComponentShape key={comp.id} comp={comp} selected={comp.id === selectedId}
                       onMouseDown={e => handleComponentMouseDown(e, comp)}
@@ -1085,6 +1299,19 @@ const VisualDesigner = ({ appliances, config }: Props) => {
                   <text x={0} y={-5} textAnchor="middle" fill="hsl(142 72% 50%)" fontSize={10} fontWeight="bold" fontFamily="Inter">N</text>
                   <polygon points="0,-12 -3,-5 3,-5" fill="hsl(142 72% 50%)" opacity={.7} />
                 </g>
+                {/* Wiring Legend */}
+                {showWiring && components.length > 1 && (
+                  <g transform={`translate(${roofWidthPx - 80},${roofHeightPx + 380})`}>
+                    <rect x={-10} y={-14} width={100} height={52} rx={4} fill="hsl(160 10% 8%)" stroke="hsl(160 6% 20%)" strokeWidth={0.5} />
+                    <text x={0} y={-2} fill="hsl(160 5% 60%)" fontSize={7} fontFamily="Inter" fontWeight="600">WIRE LEGEND</text>
+                    <line x1={0} y1={10} x2={20} y2={10} stroke={WIRE_COLORS.dc} strokeWidth={1.5} />
+                    <text x={25} y={13} fill={WIRE_COLORS.dc} fontSize={7} fontFamily="Inter">DC Cable</text>
+                    <line x1={0} y1={22} x2={20} y2={22} stroke={WIRE_COLORS.ac} strokeWidth={1.5} />
+                    <text x={25} y={25} fill={WIRE_COLORS.ac} fontSize={7} fontFamily="Inter">AC Cable</text>
+                    <line x1={0} y1={34} x2={20} y2={34} stroke={WIRE_COLORS.battery} strokeWidth={1.5} />
+                    <text x={25} y={37} fill={WIRE_COLORS.battery} fontSize={7} fontFamily="Inter">Battery</text>
+                  </g>
+                )}
               </svg>
 
               {selectedComp && (
