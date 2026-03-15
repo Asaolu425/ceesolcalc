@@ -16,10 +16,13 @@ const Footer = () => {
               </span>
             </div>
             <p className="text-muted-foreground max-w-sm leading-relaxed">
-              Professional solar design, installation, and energy management powered by the Ceesol intelligent solar calculator.
+              One-stop solution for all your solar power needs — end-to-end installation, maintenance, consultation, and the Ceesol intelligent solar calculator.
             </p>
             <p className="text-xs text-muted-foreground mt-3">
               Engineer: <span className="text-foreground">Engr Asaolu Emmanuel</span>
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              📍 6 Ahmed Tijani Street, Ahmaddiya, Lagos State
             </p>
 
             {/* Contact info */}
@@ -27,8 +30,8 @@ const Footer = () => {
               <a href="tel:+2349050471379" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors">
                 <Phone className="w-4 h-4" /> +234 905 047 1379
               </a>
-              <a href="mailto:asaoluemmanuel2k@gmail.com" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors">
-                <Mail className="w-4 h-4" /> asaoluemmanuel2k@gmail.com
+              <a href="mailto:ceejaysolar@gmail.com" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors">
+                <Mail className="w-4 h-4" /> ceejaysolar@gmail.com
               </a>
               <a href="https://wa.me/2349166354417" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors">
                 <MessageCircle className="w-4 h-4" /> WhatsApp

@@ -58,15 +58,15 @@ const FinalCTA = () => {
           <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground">
             Ready to <span className="text-gradient-solar">Own Your Energy?</span>
           </h2>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto mt-4">
-            Join hundreds of Nigerian homeowners saving money and powering their future with CeeJay Solar
-          </p>
+           <p className="text-muted-foreground text-lg max-w-2xl mx-auto mt-4">
+             Your one-stop solution for solar installation, maintenance, and consultation — free planning included
+           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8">
             <a
               href="#quote-form"
               className="group bg-gradient-solar text-primary-foreground px-8 py-4 rounded-xl font-semibold text-lg flex items-center justify-center gap-2 transition-all hover:shadow-[0_0_40px_-5px_hsl(166_100%_70%/0.5)] hover:scale-[1.02]"
             >
-              Schedule Free Assessment <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+              Schedule Free Consultation <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </a>
             <button className="border border-border text-foreground px-8 py-4 rounded-xl font-semibold text-lg flex items-center justify-center gap-2 hover:bg-secondary hover:border-primary/20 transition-all">
               <Download className="w-5 h-5 text-primary" /> Download Ceesol
@@ -89,8 +89,8 @@ const FinalCTA = () => {
                 <div className="flex items-start gap-3">
                   <MapPin className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-sm font-medium text-foreground">CeeJay Solar Office</p>
-                    <p className="text-xs text-muted-foreground">Lagos & Abuja, Nigeria</p>
+                     <p className="text-sm font-medium text-foreground">CeeJay Solar Office</p>
+                     <p className="text-xs text-muted-foreground">6 Ahmed Tijani Street, Ahmaddiya, Lagos State</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -105,10 +105,10 @@ const FinalCTA = () => {
                 <div className="flex items-start gap-3">
                   <Mail className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                   <div>
-                    <a href="mailto:asaoluemmanuel2k@gmail.com" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
-                      asaoluemmanuel2k@gmail.com
-                    </a>
-                    <p className="text-xs text-muted-foreground">We respond within 24hrs</p>
+                     <a href="mailto:ceejaysolar@gmail.com" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
+                       ceejaysolar@gmail.com
+                     </a>
+                     <p className="text-xs text-muted-foreground">We respond within 24hrs</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -146,7 +146,7 @@ const FinalCTA = () => {
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
-                  <h3 className="font-display text-xl font-bold text-foreground mb-2">Request Free Assessment</h3>
+                  <h3 className="font-display text-xl font-bold text-foreground mb-2">Request Free Planning & Consultation</h3>
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
                       <label className="text-xs text-muted-foreground mb-1 block">Full Name</label>

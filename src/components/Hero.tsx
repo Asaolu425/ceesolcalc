@@ -49,9 +49,9 @@ const Hero = () => {
               transition={{ duration: 0.7, delay: 0.3 }}
               className="font-display text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold text-foreground leading-[1.08] mb-6"
             >
-              Power Your Home.{" "}
-              <span className="text-gradient-solar">Control Your Energy.</span>{" "}
-              Save Your Future.
+              Let the Sun{" "}
+              <span className="text-gradient-solar">Work for You.</span>{" "}
+              Go Solar Today.
             </motion.h1>
 
             <motion.p
@@ -60,8 +60,8 @@ const Hero = () => {
               transition={{ duration: 0.7, delay: 0.4 }}
               className="text-lg sm:text-xl text-muted-foreground mb-8 max-w-lg leading-relaxed"
             >
-              CeeJay Solar installs premium solar systems designed with{" "}
-              <span className="text-primary font-semibold">Ceesol</span> — our intelligent solar calculator that sizes, prices, and optimizes your perfect system.
+              CeeJay Solar is your one-stop solution for all your solar power needs — from end-to-end installation to maintenance, powered by the{" "}
+              <span className="text-primary font-semibold">Ceesol</span> intelligent solar calculator.
             </motion.p>
 
             <motion.div
