@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { ArrowRight, Play, Zap, Shield, Sun } from "lucide-react";
+import { ArrowRight, Calculator, Zap, Shield, Sun } from "lucide-react";
 import heroImg from "@/assets/hero-ceejay.jpg";
 import appMockup from "@/assets/ceesol-app-mockup.png";
 
@@ -40,7 +40,7 @@ const Hero = () => {
               className="inline-flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-full px-4 py-1.5 mb-6 glow-cyan-sm"
             >
               <Sun className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium text-foreground">CeeJay Solar × Ceesol App</span>
+              <span className="text-sm font-medium text-foreground">CeeJay Solar × Ceesol Calculator</span>
             </motion.div>
 
             <motion.h1
@@ -60,8 +60,8 @@ const Hero = () => {
               transition={{ duration: 0.7, delay: 0.4 }}
               className="text-lg sm:text-xl text-muted-foreground mb-8 max-w-lg leading-relaxed"
             >
-              CeeJay Solar installs premium solar systems you control with{" "}
-              <span className="text-primary font-semibold">Ceesol</span> — the intelligent app that puts real-time energy management in your hands.
+              CeeJay Solar installs premium solar systems designed with{" "}
+              <span className="text-primary font-semibold">Ceesol</span> — our intelligent solar calculator that sizes, prices, and optimizes your perfect system.
             </motion.p>
 
             <motion.div
@@ -76,14 +76,15 @@ const Hero = () => {
               >
                 Get Free Quote <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </a>
-              <button
+              <a
+                href="/calculator"
                 className="border border-border text-foreground px-8 py-4 rounded-xl font-semibold text-lg flex items-center justify-center gap-3 hover:bg-secondary hover:border-primary/20 transition-all"
               >
                 <div className="w-10 h-10 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center">
-                  <Play className="w-4 h-4 text-primary ml-0.5" />
+                  <Calculator className="w-4 h-4 text-primary" />
                 </div>
-                Watch Ceesol Demo
-              </button>
+                Try Ceesol Calculator
+              </a>
             </motion.div>
 
             {/* Stats */}
@@ -118,7 +119,7 @@ const Hero = () => {
               <div className="absolute inset-0 rounded-[3rem] bg-primary/10 blur-3xl scale-110" />
               <motion.img
                 src={appMockup}
-                alt="Ceesol energy monitoring app dashboard"
+                alt="Ceesol solar calculator app"
                 className="relative w-72 xl:w-80 drop-shadow-2xl"
                 animate={{ y: [0, -12, 0] }}
                 transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
