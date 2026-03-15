@@ -16,10 +16,13 @@ const Footer = () => {
               </span>
             </div>
             <p className="text-muted-foreground max-w-sm leading-relaxed">
-              Professional solar design, installation, and energy management powered by the Ceesol intelligent solar calculator.
+              One-stop solution for all your solar power needs — end-to-end installation, maintenance, consultation, and the Ceesol intelligent solar calculator.
             </p>
             <p className="text-xs text-muted-foreground mt-3">
               Engineer: <span className="text-foreground">Engr Asaolu Emmanuel</span>
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              📍 6 Ahmed Tijani Street, Ahmaddiya, Lagos State
             </p>
 
             {/* Contact info */}
