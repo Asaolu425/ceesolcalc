@@ -15,14 +15,18 @@ const FinalCTA = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      const { error } = await supabase.from("contact_inquiries").insert({
+      const trimmed = {
         name: formData.name.trim(),
         email: formData.email.trim(),
         phone: formData.phone.trim() || null,
         city: formData.city.trim() || null,
         message: formData.message.trim() || null,
-      });
+      };
+      // Save to database
+      const { error } = await supabase.from("contact_inquiries").insert(trimmed);
       if (error) throw error;
+      // Send email notification (fire and forget)
+      supabase.functions.invoke("send-contact-email", { body: trimmed }).catch(console.error);
       setSubmitted(true);
       toast.success("Request sent! Our team will contact you shortly.");
     } catch (err: any) {
