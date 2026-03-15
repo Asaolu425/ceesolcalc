@@ -117,15 +117,26 @@ body { font-family: 'Segoe UI', Arial, sans-serif; color: #222; max-width: 700px
 </body></html>`;
   };
 
-  const downloadPDF = () => {
-    const html = generateReportHTML();
-    const printWindow = window.open("", "_blank");
-    if (printWindow) {
-      printWindow.document.write(html);
-      printWindow.document.close();
-      setTimeout(() => {
-        printWindow.print();
-      }, 500);
+  const downloadPDF = async () => {
+    try {
+      await exportFullPDF({
+        appliances,
+        config,
+        clientName: form.fullName,
+        clientEmail: form.email,
+        clientPhone: form.phone,
+        location: form.cityState,
+      });
+      toast.success("PDF report downloaded!");
+    } catch {
+      // Fallback to print
+      const html = generateReportHTML();
+      const printWindow = window.open("", "_blank");
+      if (printWindow) {
+        printWindow.document.write(html);
+        printWindow.document.close();
+        setTimeout(() => printWindow.print(), 500);
+      }
     }
   };
 
