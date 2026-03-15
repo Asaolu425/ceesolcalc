@@ -114,6 +114,7 @@ const SolarDesignCalculator = () => {
         </div>
       </div>
       <Footer />
+      <SolarChatWidget />
     </div>
   );
 };
