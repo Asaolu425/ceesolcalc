@@ -16,7 +16,7 @@ const Footer = () => {
               </span>
             </div>
             <p className="text-muted-foreground max-w-sm leading-relaxed">
-              Professional solar design, installation, and energy management powered by the Ceesol intelligent monitoring platform.
+              Professional solar design, installation, and energy management powered by the Ceesol intelligent solar calculator.
             </p>
             <p className="text-xs text-muted-foreground mt-3">
               Engineer: <span className="text-foreground">Engr Asaolu Emmanuel</span>
