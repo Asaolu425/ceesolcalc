@@ -58,8 +58,9 @@ const FinalCTA = () => {
           <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground">
             Ready to <span className="text-gradient-solar">Own Your Energy?</span>
           </h2>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto mt-4">
-            Join hundreds of Nigerian homeowners saving money and powering their future with CeeJay Solar
+           <p className="text-muted-foreground text-lg max-w-2xl mx-auto mt-4">
+             Your one-stop solution for solar installation, maintenance, and consultation — free planning included
+           </p>
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8">
             <a
