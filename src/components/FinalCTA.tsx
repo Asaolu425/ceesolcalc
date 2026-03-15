@@ -61,7 +61,6 @@ const FinalCTA = () => {
            <p className="text-muted-foreground text-lg max-w-2xl mx-auto mt-4">
              Your one-stop solution for solar installation, maintenance, and consultation — free planning included
            </p>
-          </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8">
             <a
               href="#quote-form"

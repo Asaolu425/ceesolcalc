@@ -33,7 +33,6 @@ const Footer = () => {
               <a href="mailto:ceejaysolar@gmail.com" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors">
                 <Mail className="w-4 h-4" /> ceejaysolar@gmail.com
               </a>
-              </a>
               <a href="https://wa.me/2349166354417" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors">
                 <MessageCircle className="w-4 h-4" /> WhatsApp
               </a>
