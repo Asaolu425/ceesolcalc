@@ -82,7 +82,7 @@ const Hero = () => {
                 <div className="w-10 h-10 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center">
                   <Play className="w-4 h-4 text-primary ml-0.5" />
                 </div>
-                Watch Ceesol Demo
+                Try Ceesol Calculator
               </button>
             </motion.div>
 
