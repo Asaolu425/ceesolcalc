@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Send, Download, CheckCircle2, Loader2, User, Mail, Phone, MapPin } from "lucide-react";
+import { X, Send, Download, CheckCircle2, Loader2, User, Mail, Phone, MapPin, FileDown } from "lucide-react";
 import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, batteryStorageKwh, backupTime, solarSizeRequired, panelsRequired, solarDailyProduction } from "@/lib/solar-calculations";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { exportFullPDF } from "@/lib/pdf-export";
 
 interface Props {
   isOpen: boolean;
