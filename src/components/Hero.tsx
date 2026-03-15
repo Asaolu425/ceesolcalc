@@ -76,14 +76,15 @@ const Hero = () => {
               >
                 Get Free Quote <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </a>
-              <button
+              <a
+                href="/calculator"
                 className="border border-border text-foreground px-8 py-4 rounded-xl font-semibold text-lg flex items-center justify-center gap-3 hover:bg-secondary hover:border-primary/20 transition-all"
               >
                 <div className="w-10 h-10 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center">
-                  <Play className="w-4 h-4 text-primary ml-0.5" />
+                  <Calculator className="w-4 h-4 text-primary" />
                 </div>
                 Try Ceesol Calculator
-              </button>
+              </a>
             </motion.div>
 
             {/* Stats */}
