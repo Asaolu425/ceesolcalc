@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { ArrowRight, Play, Zap, Shield, Sun } from "lucide-react";
+import { ArrowRight, Calculator, Zap, Shield, Sun } from "lucide-react";
 import heroImg from "@/assets/hero-ceejay.jpg";
 import appMockup from "@/assets/ceesol-app-mockup.png";
 
