@@ -152,6 +152,16 @@ const Dashboard = ({ appliances, config }: Props) => {
     }
   };
 
+  const handlePDFExport = async () => {
+    try {
+      toast({ title: "Generating PDF...", description: "Please wait." });
+      await exportFullPDF({ appliances, config });
+      toast({ title: "PDF Downloaded!", description: "Your solar report has been saved." });
+    } catch {
+      toast({ title: "PDF export failed", variant: "destructive" });
+    }
+  };
+
   if (appliances.length === 0) {
     return (
       <div className="text-center py-16 text-muted-foreground">
@@ -167,6 +177,10 @@ const Dashboard = ({ appliances, config }: Props) => {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h3 className="font-display text-xl font-semibold text-foreground">CeeSol System Dashboard</h3>
         <div className="flex gap-2">
+          <button onClick={handlePDFExport}
+            className="flex items-center gap-1.5 text-sm font-medium text-accent hover:text-accent/80 px-3 py-1.5 border border-accent/20 rounded-lg">
+            <FileDown className="w-4 h-4" /> PDF Report
+          </button>
           <button onClick={handleExport}
             className="flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary/80 px-3 py-1.5 border border-primary/20 rounded-lg">
             <Download className="w-4 h-4" /> Export
