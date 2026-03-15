@@ -118,7 +118,7 @@ const Hero = () => {
               <div className="absolute inset-0 rounded-[3rem] bg-primary/10 blur-3xl scale-110" />
               <motion.img
                 src={appMockup}
-                alt="Ceesol energy monitoring app dashboard"
+                alt="Ceesol solar calculator app"
                 className="relative w-72 xl:w-80 drop-shadow-2xl"
                 animate={{ y: [0, -12, 0] }}
                 transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}

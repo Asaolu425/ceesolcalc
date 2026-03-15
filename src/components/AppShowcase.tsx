@@ -69,10 +69,10 @@ const AppShowcase = () => {
         >
           <span className="text-sm font-semibold text-solar-gold uppercase tracking-wider">Introducing</span>
           <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground mt-3">
-            Ceesol: Your Solar <span className="text-gradient-solar">Command Center</span>
+            Ceesol: Your Solar <span className="text-gradient-solar">Calculator</span>
           </h2>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto mt-4">
-            Monitor, control, and optimize your entire solar system from one powerful app
+            Design, size, and price your complete solar system with our intelligent calculator
           </p>
         </motion.div>
 

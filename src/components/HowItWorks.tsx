@@ -25,7 +25,7 @@ const steps = [
     num: "03",
     icon: Wifi,
     title: "Connect",
-    desc: "Download the Ceesol app and activate your system instantly with one tap",
+    desc: "Use the Ceesol calculator to verify your system design and track performance",
     color: "text-primary",
     border: "border-primary/30",
     bg: "bg-primary/10",

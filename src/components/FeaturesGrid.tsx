@@ -13,8 +13,8 @@ const features = [
   },
   {
     icon: Smartphone,
-    title: "Ceesol Control",
-    description: "Real-time monitoring, AI-powered optimization, and instant alerts in one intuitive app",
+    title: "Ceesol Calculator",
+    description: "Intelligent solar sizing, load analysis, equipment selection, and instant cost estimation in one powerful tool",
     gradient: "from-solar-gold/20 to-solar-gold/5",
     iconBg: "bg-solar-gold/15",
     iconColor: "text-solar-gold",

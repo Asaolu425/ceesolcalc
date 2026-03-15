@@ -90,7 +90,7 @@ const Footer = () => {
             © {new Date().getFullYear()} CeeJay Solar. All rights reserved.
           </p>
           <p className="text-xs text-muted-foreground">
-            Powered by <span className="text-primary font-semibold">Ceesol</span> Energy Platform
+            Powered by <span className="text-primary font-semibold">Ceesol</span> Solar Calculator
           </p>
         </div>
       </div>
