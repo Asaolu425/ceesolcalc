@@ -1299,6 +1299,19 @@ const VisualDesigner = ({ appliances, config }: Props) => {
                   <text x={0} y={-5} textAnchor="middle" fill="hsl(142 72% 50%)" fontSize={10} fontWeight="bold" fontFamily="Inter">N</text>
                   <polygon points="0,-12 -3,-5 3,-5" fill="hsl(142 72% 50%)" opacity={.7} />
                 </g>
+                {/* Wiring Legend */}
+                {showWiring && components.length > 1 && (
+                  <g transform={`translate(${roofWidthPx - 80},${roofHeightPx + 380})`}>
+                    <rect x={-10} y={-14} width={100} height={52} rx={4} fill="hsl(160 10% 8%)" stroke="hsl(160 6% 20%)" strokeWidth={0.5} />
+                    <text x={0} y={-2} fill="hsl(160 5% 60%)" fontSize={7} fontFamily="Inter" fontWeight="600">WIRE LEGEND</text>
+                    <line x1={0} y1={10} x2={20} y2={10} stroke={WIRE_COLORS.dc} strokeWidth={1.5} />
+                    <text x={25} y={13} fill={WIRE_COLORS.dc} fontSize={7} fontFamily="Inter">DC Cable</text>
+                    <line x1={0} y1={22} x2={20} y2={22} stroke={WIRE_COLORS.ac} strokeWidth={1.5} />
+                    <text x={25} y={25} fill={WIRE_COLORS.ac} fontSize={7} fontFamily="Inter">AC Cable</text>
+                    <line x1={0} y1={34} x2={20} y2={34} stroke={WIRE_COLORS.battery} strokeWidth={1.5} />
+                    <text x={25} y={37} fill={WIRE_COLORS.battery} fontSize={7} fontFamily="Inter">Battery</text>
+                  </g>
+                )}
               </svg>
 
               {selectedComp && (
