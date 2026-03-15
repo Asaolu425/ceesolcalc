@@ -67,7 +67,7 @@ const FinalCTA = () => {
               href="#quote-form"
               className="group bg-gradient-solar text-primary-foreground px-8 py-4 rounded-xl font-semibold text-lg flex items-center justify-center gap-2 transition-all hover:shadow-[0_0_40px_-5px_hsl(166_100%_70%/0.5)] hover:scale-[1.02]"
             >
-              Schedule Free Assessment <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+              Schedule Free Consultation <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </a>
             <button className="border border-border text-foreground px-8 py-4 rounded-xl font-semibold text-lg flex items-center justify-center gap-2 hover:bg-secondary hover:border-primary/20 transition-all">
               <Download className="w-5 h-5 text-primary" /> Download Ceesol
