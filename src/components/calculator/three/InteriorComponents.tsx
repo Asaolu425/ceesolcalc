@@ -189,10 +189,22 @@ const InteriorComponents = ({ widthM, depthM, wallHeight, panelCount }: Props) =
 
   return (
     <group>
-      <BreakerPanel position={breakerPos} />
-      <InverterUnit position={inverterPos} />
-      <BatteryUnit position={batteryPos} />
-      <DistributionBoard position={dbPos} />
+      <group position={breakerPos}>
+        <BreakerPanel position={[0, 0, 0]} />
+        <FloatingLabel text="⚡ BREAKER" color="#ef4444" yOffset={0.35} />
+      </group>
+      <group position={inverterPos}>
+        <InverterUnit position={[0, 0, 0]} />
+        <FloatingLabel text="🔄 INVERTER" color="#2563eb" yOffset={0.45} />
+      </group>
+      <group position={batteryPos}>
+        <BatteryUnit position={[0, 0, 0]} />
+        <FloatingLabel text="🔋 BATTERY" color="#22c55e" yOffset={0.4} />
+      </group>
+      <group position={dbPos}>
+        <DistributionBoard position={[0, 0, 0]} />
+        <FloatingLabel text="📦 DISTRIBUTION BOARD" color="#f59e0b" yOffset={0.35} />
+      </group>
     </group>
   );
 };
