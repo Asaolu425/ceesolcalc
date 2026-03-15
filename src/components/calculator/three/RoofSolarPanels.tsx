@@ -11,12 +11,19 @@ interface Props {
 const RoofSolarPanels = ({ widthM, depthM, wallHeight, roofPitch, panelCount }: Props) => {
   const roofAngle = (roofPitch * Math.PI) / 180;
   const roofHalfW = widthM / 2;
+  const roofSlantLength = roofHalfW / Math.cos(roofAngle);
 
-  // Place panels on the left slope (south-facing)
-  const panelW = 1.0;
-  const panelH = 0.5;
-  const cols = Math.min(Math.floor((widthM / 2 - 0.3) / (panelW * 0.55)), 3);
-  const rows = Math.min(Math.ceil(panelCount / cols), 4);
+  // Panel dimensions (standard ~1m x 1.7m scaled down for visual)
+  const panelW = 0.9;  // along slope
+  const panelD = 1.4;  // along depth (z)
+  const gap = 0.08;
+
+  // Calculate grid layout on left roof slope
+  const usableSlant = roofSlantLength - 0.4; // margin from edges
+  const usableDepth = depthM - 0.6;
+
+  const cols = Math.min(Math.floor(usableDepth / (panelD + gap)), 3);
+  const rows = Math.min(Math.floor(usableSlant / (panelW + gap)), 4);
   const actualCount = Math.min(panelCount, rows * cols);
 
   const panels: { row: number; col: number }[] = [];
@@ -26,56 +33,109 @@ const RoofSolarPanels = ({ widthM, depthM, wallHeight, roofPitch, panelCount }: 
     }
   }
 
+  // Center the grid on the roof slope
+  const totalSlopeUsed = rows * panelW + (rows - 1) * gap;
+  const slopeStart = (roofSlantLength - totalSlopeUsed) / 2;
+  const totalDepthUsed = cols * panelD + (cols - 1) * gap;
+  const depthStart = -totalDepthUsed / 2;
+
   return (
     <group>
       {panels.map(({ row, col }, idx) => {
-        // Position along the left roof slope
-        const slopeOffset = 0.3 + row * 0.55;
-        const lateralOffset = -depthM / 2 + 0.5 + col * 1.1;
+        // Distance along the slope from the ridge
+        const slopePos = slopeStart + row * (panelW + gap) + panelW / 2;
 
-        const x = -(slopeOffset * Math.cos(roofAngle));
-        const y = wallHeight + slopeOffset * Math.sin(roofAngle) + 0.06;
-        const z = lateralOffset;
+        // Position along the roof depth (z-axis)
+        const zPos = depthStart + col * (panelD + gap) + panelD / 2;
+
+        // Convert slope position to world coordinates on left roof
+        const x = -(slopePos * Math.cos(roofAngle));
+        const y = wallHeight + (roofHalfW / 2) * Math.sin(roofAngle) * 2 - slopePos * Math.sin(roofAngle) + 0.04;
+        const z = zPos;
+
+        // Roof peak Y
+        const roofPeakY = wallHeight + roofHalfW * Math.tan(roofAngle);
 
         return (
           <group key={idx} position={[x, y, z]} rotation={[0, 0, roofAngle]}>
-            {/* Frame */}
+            {/* Aluminum frame */}
             <mesh castShadow>
-              <boxGeometry args={[panelW, 0.03, panelH]} />
-              <meshStandardMaterial color="#bcc3cc" metalness={0.9} roughness={0.15} />
+              <boxGeometry args={[panelW, 0.04, panelD]} />
+              <meshStandardMaterial color="#c0c8d0" metalness={0.85} roughness={0.15} />
             </mesh>
-            {/* Dark backing */}
-            <mesh position={[0, 0.016, 0]}>
-              <boxGeometry args={[panelW - 0.02, 0.002, panelH - 0.02]} />
-              <meshStandardMaterial color="#0a0e14" roughness={0.95} />
+
+            {/* Dark cell backing */}
+            <mesh position={[0, 0.021, 0]}>
+              <boxGeometry args={[panelW - 0.04, 0.003, panelD - 0.04]} />
+              <meshStandardMaterial color="#0a0e18" roughness={0.9} />
             </mesh>
-            {/* Glass surface */}
-            <mesh position={[0, 0.02, 0]}>
-              <boxGeometry args={[panelW - 0.03, 0.004, panelH - 0.03]} />
+
+            {/* Glass surface - photovoltaic cells */}
+            <mesh position={[0, 0.025, 0]} receiveShadow>
+              <boxGeometry args={[panelW - 0.05, 0.005, panelD - 0.05]} />
               <meshPhysicalMaterial
-                color="#0d1b3e"
-                metalness={0.15}
-                roughness={0.02}
+                color="#0c1a3d"
+                metalness={0.2}
+                roughness={0.05}
                 clearcoat={1}
-                clearcoatRoughness={0.03}
+                clearcoatRoughness={0.02}
                 reflectivity={1}
                 ior={1.52}
-                envMapIntensity={1.5}
+                envMapIntensity={2}
               />
             </mesh>
-            {/* Grid lines */}
-            {Array.from({ length: 7 }).map((_, i) => (
-              <mesh key={`v-${i}`} position={[-panelW / 2 + 0.02 + (i * (panelW - 0.04)) / 6, 0.023, 0]}>
-                <boxGeometry args={[0.001, 0.001, panelH - 0.04]} />
-                <meshStandardMaterial color="#8899aa" metalness={0.7} roughness={0.3} />
+
+            {/* Vertical grid lines (busbars) */}
+            {Array.from({ length: 6 }).map((_, i) => (
+              <mesh key={`v-${i}`} position={[
+                -panelW / 2 + 0.06 + (i * (panelW - 0.12)) / 5,
+                0.028,
+                0
+              ]}>
+                <boxGeometry args={[0.002, 0.002, panelD - 0.06]} />
+                <meshStandardMaterial color="#a0aab4" metalness={0.8} roughness={0.2} />
               </mesh>
             ))}
-            {Array.from({ length: 4 }).map((_, i) => (
-              <mesh key={`h-${i}`} position={[0, 0.023, -panelH / 2 + 0.02 + (i * (panelH - 0.04)) / 3]}>
-                <boxGeometry args={[panelW - 0.04, 0.001, 0.0005]} />
-                <meshStandardMaterial color="#667788" metalness={0.6} roughness={0.4} />
+
+            {/* Horizontal grid lines */}
+            {Array.from({ length: 10 }).map((_, i) => (
+              <mesh key={`h-${i}`} position={[
+                0,
+                0.028,
+                -panelD / 2 + 0.06 + (i * (panelD - 0.12)) / 9
+              ]}>
+                <boxGeometry args={[panelW - 0.06, 0.002, 0.001]} />
+                <meshStandardMaterial color="#7888a0" metalness={0.6} roughness={0.3} />
               </mesh>
             ))}
+
+            {/* Mounting clamps (4 corners) */}
+            {[
+              [-panelW / 2 + 0.05, -0.025, -panelD / 2 + 0.08],
+              [panelW / 2 - 0.05, -0.025, -panelD / 2 + 0.08],
+              [-panelW / 2 + 0.05, -0.025, panelD / 2 - 0.08],
+              [panelW / 2 - 0.05, -0.025, panelD / 2 - 0.08],
+            ].map(([cx, cy, cz], ci) => (
+              <mesh key={`clamp-${ci}`} position={[cx!, cy!, cz!]}>
+                <boxGeometry args={[0.04, 0.02, 0.04]} />
+                <meshStandardMaterial color="#888" metalness={0.9} roughness={0.2} />
+              </mesh>
+            ))}
+          </group>
+        );
+      })}
+
+      {/* Mounting rails running along z-axis under panels */}
+      {rows > 0 && [0.15, 0.85].map((fraction, ri) => {
+        const slopePos = slopeStart + fraction * totalSlopeUsed;
+        const rx = -(slopePos * Math.cos(roofAngle));
+        const ry = wallHeight + roofHalfW * Math.tan(roofAngle) - slopePos * Math.sin(roofAngle) - 0.01;
+        return (
+          <group key={`rail-${ri}`} position={[rx, ry, 0]} rotation={[0, 0, roofAngle]}>
+            <mesh>
+              <boxGeometry args={[0.03, 0.03, totalDepthUsed + 0.3]} />
+              <meshStandardMaterial color="#999" metalness={0.9} roughness={0.15} />
+            </mesh>
           </group>
         );
       })}
