@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
-import { OrbitControls, ContactShadows, Environment } from "@react-three/drei";
+import { OrbitControls, ContactShadows, Environment, Html } from "@react-three/drei";
 import type { PlacedComponent } from "./VisualDesigner";
-import SolarPanelMesh from "./three/SolarPanelMesh";
-import ComponentBox from "./three/ComponentBox";
-import RoofSurface from "./three/RoofSurface";
+import HouseStructure from "./three/HouseStructure";
+import InteriorComponents from "./three/InteriorComponents";
+import WiringSystem from "./three/WiringSystem";
+import RoofSolarPanels from "./three/RoofSolarPanels";
 import SunIndicator from "./three/SunIndicator";
 
 interface Props {
@@ -15,67 +16,95 @@ interface Props {
   roofPitchDeg: number;
 }
 
+const HOUSE_WIDTH = 6;
+const HOUSE_DEPTH = 5;
+const WALL_HEIGHT = 2.8;
+const ROOF_PITCH = 25;
+
 const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDeg }: Props) => {
+  const panelCount = components.filter(c => c.type === "panel" && c.visible).length || 4;
+
   return (
     <div className="space-y-3">
-      <h3 className="font-display text-lg font-bold text-foreground">🏠 3D Installation Preview</h3>
-      <div className="bg-secondary/20 border border-border rounded-xl overflow-hidden" style={{ height: "560px" }}>
+      <h3 className="font-display text-lg font-bold text-foreground">🏠 3D House Installation View</h3>
+      <p className="text-xs text-muted-foreground">
+        Solar panels on roof → DC wiring → Breaker → Inverter → Battery → Distribution Board (all inside)
+      </p>
+      <div className="bg-secondary/20 border border-border rounded-xl overflow-hidden" style={{ height: "600px" }}>
         <Canvas
           shadows
-          camera={{ position: [roofWidthM * 0.9, roofWidthM * 0.7, roofWidthM * 0.9], fov: 40 }}
+          camera={{ position: [8, 5, 8], fov: 38 }}
           gl={{ antialias: true, alpha: false, toneMapping: 3 }}
           onCreated={({ gl }) => {
-            gl.setClearColor("#0c1220");
-            gl.toneMappingExposure = 1.2;
+            gl.setClearColor("#0c1a2e");
+            gl.toneMappingExposure = 1.3;
           }}
         >
           <Suspense fallback={null}>
-            {/* HDR environment for realistic reflections */}
-            <Environment preset="sunset" environmentIntensity={0.6} />
+            <Environment preset="sunset" environmentIntensity={0.7} />
 
-            {/* Key light (sun) */}
+            {/* Sunlight */}
             <directionalLight
-              position={[6, 10, -4]}
-              intensity={2}
+              position={[8, 12, -5]}
+              intensity={2.2}
               castShadow
               shadow-mapSize-width={2048}
               shadow-mapSize-height={2048}
               shadow-camera-far={50}
-              shadow-camera-left={-10}
-              shadow-camera-right={10}
-              shadow-camera-top={10}
-              shadow-camera-bottom={-10}
+              shadow-camera-left={-12}
+              shadow-camera-right={12}
+              shadow-camera-top={12}
+              shadow-camera-bottom={-12}
               shadow-bias={-0.0001}
               color="#fff5e0"
             />
-            {/* Fill light */}
-            <directionalLight position={[-4, 6, 6]} intensity={0.5} color="#b0c4de" />
-            {/* Ambient */}
-            <ambientLight intensity={0.25} color="#e8f0ff" />
-            {/* Rim light */}
-            <pointLight position={[-5, 3, -5]} intensity={0.4} color="#4488ff" />
+            <directionalLight position={[-5, 7, 7]} intensity={0.5} color="#b0c4de" />
+            <ambientLight intensity={0.3} color="#e8f0ff" />
+            <pointLight position={[0, WALL_HEIGHT * 0.8, 0]} intensity={0.6} color="#fff8e0" distance={6} />
 
-            <RoofSurface widthM={roofWidthM} heightM={roofHeightM} type={roofType} pitchDeg={roofPitchDeg} />
+            {/* House structure */}
+            <HouseStructure
+              widthM={HOUSE_WIDTH}
+              depthM={HOUSE_DEPTH}
+              wallHeight={WALL_HEIGHT}
+              roofPitch={ROOF_PITCH}
+            />
 
-            {components.filter(c => c.visible).map(comp =>
-              comp.type === "panel" ? (
-                <SolarPanelMesh key={comp.id} comp={comp} roofW={roofWidthM} roofH={roofHeightM} />
-              ) : (
-                <ComponentBox key={comp.id} comp={comp} roofW={roofWidthM} roofH={roofHeightM} />
-              )
-            )}
+            {/* Solar panels on roof */}
+            <RoofSolarPanels
+              widthM={HOUSE_WIDTH}
+              depthM={HOUSE_DEPTH}
+              wallHeight={WALL_HEIGHT}
+              roofPitch={ROOF_PITCH}
+              panelCount={panelCount}
+            />
+
+            {/* Interior components */}
+            <InteriorComponents
+              widthM={HOUSE_WIDTH}
+              depthM={HOUSE_DEPTH}
+              wallHeight={WALL_HEIGHT}
+              panelCount={panelCount}
+            />
+
+            {/* Wiring connections */}
+            <WiringSystem
+              widthM={HOUSE_WIDTH}
+              depthM={HOUSE_DEPTH}
+              wallHeight={WALL_HEIGHT}
+            />
 
             <SunIndicator />
 
-            {/* Ground plane with gradient feel */}
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.5, 0]} receiveShadow>
+            {/* Ground */}
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
               <planeGeometry args={[60, 60]} />
-              <meshStandardMaterial color="#0f1a0f" roughness={1} />
+              <meshStandardMaterial color="#1a2810" roughness={1} />
             </mesh>
 
             <ContactShadows
-              position={[0, -0.48, 0]}
-              opacity={0.6}
+              position={[0, 0.01, 0]}
+              opacity={0.5}
               scale={40}
               blur={2.5}
               far={10}
@@ -85,22 +114,24 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
             <OrbitControls
               enableDamping
               dampingFactor={0.05}
-              minDistance={1.5}
-              maxDistance={roofWidthM * 4}
+              minDistance={3}
+              maxDistance={25}
               maxPolarAngle={Math.PI / 2.05}
               autoRotate
-              autoRotateSpeed={0.3}
+              autoRotateSpeed={0.4}
+              target={[0, WALL_HEIGHT / 2, 0]}
             />
 
-            <fog attach="fog" args={["#0c1220", roofWidthM * 2.5, roofWidthM * 6]} />
+            <fog attach="fog" args={["#0c1a2e", 15, 40]} />
           </Suspense>
         </Canvas>
       </div>
       <div className="flex flex-wrap gap-3 text-[10px] text-muted-foreground">
-        <span>🖱️ Left drag — Orbit</span>
-        <span>🖱️ Right drag — Pan</span>
-        <span>🖱️ Scroll — Zoom</span>
-        <span>📱 Touch — Orbit & Pinch zoom</span>
+        <span className="flex items-center gap-1"><span className="w-3 h-1 rounded bg-red-500 inline-block" /> DC (Solar → Breaker → Inverter)</span>
+        <span className="flex items-center gap-1"><span className="w-3 h-1 rounded bg-orange-500 inline-block" /> DC (Inverter → Battery)</span>
+        <span className="flex items-center gap-1"><span className="w-3 h-1 rounded bg-blue-500 inline-block" /> AC (Inverter → DB)</span>
+        <span className="flex items-center gap-1"><span className="w-3 h-1 rounded bg-green-500 inline-block" /> Earth</span>
+        <span className="ml-auto">🖱️ Drag: Orbit · Scroll: Zoom · Right-drag: Pan</span>
       </div>
     </div>
   );
