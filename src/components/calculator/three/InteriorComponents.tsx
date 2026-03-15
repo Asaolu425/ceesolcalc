@@ -1,6 +1,26 @@
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import { Html } from "@react-three/drei";
 import * as THREE from "three";
+
+const FloatingLabel = ({ text, color, yOffset = 0.45 }: { text: string; color: string; yOffset?: number }) => (
+  <Html position={[0, yOffset, 0.15]} center distanceFactor={5} style={{ pointerEvents: "none" }}>
+    <div style={{
+      background: color,
+      color: "#fff",
+      padding: "2px 8px",
+      borderRadius: "4px",
+      fontSize: "10px",
+      fontWeight: 700,
+      fontFamily: "system-ui, sans-serif",
+      whiteSpace: "nowrap",
+      boxShadow: `0 2px 8px ${color}88`,
+      border: "1px solid rgba(255,255,255,0.2)",
+    }}>
+      {text}
+    </div>
+  </Html>
+);
 
 interface Props {
   widthM: number;
@@ -169,10 +189,22 @@ const InteriorComponents = ({ widthM, depthM, wallHeight, panelCount }: Props) =
 
   return (
     <group>
-      <BreakerPanel position={breakerPos} />
-      <InverterUnit position={inverterPos} />
-      <BatteryUnit position={batteryPos} />
-      <DistributionBoard position={dbPos} />
+      <group position={breakerPos}>
+        <BreakerPanel position={[0, 0, 0]} />
+        <FloatingLabel text="⚡ BREAKER" color="#ef4444" yOffset={0.35} />
+      </group>
+      <group position={inverterPos}>
+        <InverterUnit position={[0, 0, 0]} />
+        <FloatingLabel text="🔄 INVERTER" color="#2563eb" yOffset={0.45} />
+      </group>
+      <group position={batteryPos}>
+        <BatteryUnit position={[0, 0, 0]} />
+        <FloatingLabel text="🔋 BATTERY" color="#22c55e" yOffset={0.4} />
+      </group>
+      <group position={dbPos}>
+        <DistributionBoard position={[0, 0, 0]} />
+        <FloatingLabel text="📦 DISTRIBUTION BOARD" color="#f59e0b" yOffset={0.35} />
+      </group>
     </group>
   );
 };
