@@ -147,7 +147,7 @@ const FinalCTA = () => {
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
-                  <h3 className="font-display text-xl font-bold text-foreground mb-2">Request Free Assessment</h3>
+                  <h3 className="font-display text-xl font-bold text-foreground mb-2">Request Free Planning & Consultation</h3>
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
                       <label className="text-xs text-muted-foreground mb-1 block">Full Name</label>
