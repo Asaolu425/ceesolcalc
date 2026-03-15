@@ -8,6 +8,7 @@ import CableAndROI from "@/components/calculator/CableAndROI";
 import Dashboard from "@/components/calculator/Dashboard";
 import EquipmentSelector from "@/components/calculator/EquipmentSelector";
 import VisualDesigner from "@/components/calculator/VisualDesigner";
+import SolarChatWidget from "@/components/calculator/SolarChatWidget";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -113,6 +114,7 @@ const SolarDesignCalculator = () => {
         </div>
       </div>
       <Footer />
+      <SolarChatWidget />
     </div>
   );
 };
