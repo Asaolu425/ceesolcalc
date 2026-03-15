@@ -105,10 +105,10 @@ const FinalCTA = () => {
                 <div className="flex items-start gap-3">
                   <Mail className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                   <div>
-                    <a href="mailto:asaoluemmanuel2k@gmail.com" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
-                      asaoluemmanuel2k@gmail.com
-                    </a>
-                    <p className="text-xs text-muted-foreground">We respond within 24hrs</p>
+                     <a href="mailto:ceejaysolar@gmail.com" className="text-sm font-medium text-foreground hover:text-primary transition-colors">
+                       ceejaysolar@gmail.com
+                     </a>
+                     <p className="text-xs text-muted-foreground">We respond within 24hrs</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
