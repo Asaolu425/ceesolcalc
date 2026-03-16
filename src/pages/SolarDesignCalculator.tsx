@@ -27,13 +27,29 @@ const SolarDesignCalculator = () => {
   const [activeTab, setActiveTab] = useState<TabId>("load");
   const [appliances, setAppliances] = useState<Appliance[]>([]);
   const [config, setConfig] = useState<SystemConfig>(DEFAULT_CONFIG);
+  const { signOut } = useAuth();
 
   const dailyKwh = totalDailyEnergy(appliances) / 1000;
 
   return (
     <div className="min-h-screen bg-background">
-      <Navbar />
-      <div className="pt-20 pb-16">
+      {/* Simple header with logo and name */}
+      <header className="border-b border-border bg-card/80 backdrop-blur-md sticky top-0 z-50">
+        <div className="container mx-auto px-4 md:px-8 flex items-center justify-between h-16">
+          <div className="flex items-center gap-3">
+            <img src={cjLogo} alt="CeeJay Solar logo" className="w-9 h-9 rounded-lg" />
+            <span className="font-display text-xl font-bold text-foreground">CeeJay Solar</span>
+          </div>
+          <button
+            onClick={() => signOut()}
+            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+            <span className="hidden sm:inline">Logout</span>
+          </button>
+        </div>
+      </header>
+      <div className="pb-16">
         <div className="container mx-auto px-4 md:px-8">
           {/* Header */}
           <motion.div
