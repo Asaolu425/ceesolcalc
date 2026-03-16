@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Zap, Settings, Cable, LayoutDashboard, Package, PenTool } from "lucide-react";
+import { Zap, Settings, Cable, LayoutDashboard, Package, PenTool, LogOut } from "lucide-react";
 import { Appliance, SystemConfig, DEFAULT_CONFIG, totalDailyEnergy } from "@/lib/solar-calculations";
 import LoadSizing from "@/components/calculator/LoadSizing";
 import SystemSizing from "@/components/calculator/SystemSizing";
@@ -9,8 +9,8 @@ import Dashboard from "@/components/calculator/Dashboard";
 import EquipmentSelector from "@/components/calculator/EquipmentSelector";
 import VisualDesigner from "@/components/calculator/VisualDesigner";
 import SolarChatWidget from "@/components/calculator/SolarChatWidget";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import cjLogo from "@/assets/cj-solar-logo.png";
+import { useAuth } from "@/contexts/AuthContext";
 
 const tabs = [
   { id: "load", label: "Load Sizing", icon: Zap },
