@@ -129,7 +129,7 @@ const SolarDesignCalculator = () => {
           </motion.div>
         </div>
       </div>
-      <Footer />
+      
       <SolarChatWidget />
     </div>
   );
