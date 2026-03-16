@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { Html } from "@react-three/drei";
 
 interface Props {
   widthM: number;
@@ -6,6 +7,7 @@ interface Props {
   wallHeight: number;
   roofPitch: number;
   panelCount: number;
+  panelLabel?: string;
 }
 
 const RoofSolarPanels = ({ widthM, depthM, wallHeight, roofPitch, panelCount }: Props) => {
