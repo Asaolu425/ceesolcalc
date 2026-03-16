@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { Html } from "@react-three/drei";
 
 interface Props {
   widthM: number;
@@ -6,9 +7,10 @@ interface Props {
   wallHeight: number;
   roofPitch: number;
   panelCount: number;
+  panelLabel?: string;
 }
 
-const RoofSolarPanels = ({ widthM, depthM, wallHeight, roofPitch, panelCount }: Props) => {
+const RoofSolarPanels = ({ widthM, depthM, wallHeight, roofPitch, panelCount, panelLabel = "" }: Props) => {
   const roofAngle = (roofPitch * Math.PI) / 180;
   const roofHalfW = widthM / 2;
   const roofSlantLength = roofHalfW / Math.cos(roofAngle);
@@ -139,6 +141,31 @@ const RoofSolarPanels = ({ widthM, depthM, wallHeight, roofPitch, panelCount }: 
           </group>
         );
       })}
+
+      {/* Floating panel label */}
+      {panelLabel && panels.length > 0 && (
+        <Html
+          position={[-(roofHalfW * 0.5), wallHeight + roofHalfW * Math.tan(roofAngle) * 0.7 + 0.5, 0]}
+          center
+          distanceFactor={5}
+          style={{ pointerEvents: "none" }}
+        >
+          <div style={{
+            background: "#0ea5e9",
+            color: "#fff",
+            padding: "2px 8px",
+            borderRadius: "4px",
+            fontSize: "10px",
+            fontWeight: 700,
+            fontFamily: "system-ui, sans-serif",
+            whiteSpace: "nowrap",
+            boxShadow: "0 2px 8px #0ea5e988",
+            border: "1px solid rgba(255,255,255,0.2)",
+          }}>
+            ☀️ {panelLabel}
+          </div>
+        </Html>
+      )}
     </group>
   );
 };
