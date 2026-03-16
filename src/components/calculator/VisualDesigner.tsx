@@ -1169,7 +1169,7 @@ const VisualDesigner = ({ appliances, config }: Props) => {
       {view === "presentation" && <PresentationView components={components} roof={roof} appliances={appliances} config={config} meta={projectMeta} />}
       {view === "3d" && (
         <Suspense fallback={<div className="flex items-center justify-center h-[520px] text-muted-foreground">Loading 3D view...</div>}>
-          <ThreeDView components={components} roofWidthM={roof.widthM} roofHeightM={roof.heightM} roofType={roof.type} roofPitchDeg={roof.pitchDeg} />
+          <ThreeDView components={components} roofWidthM={roof.widthM} roofHeightM={roof.heightM} roofType={roof.type} roofPitchDeg={roof.pitchDeg} appliances={appliances} config={config} />
         </Suspense>
       )}
 

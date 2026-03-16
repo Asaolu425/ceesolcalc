@@ -7,6 +7,17 @@ import InteriorComponents from "./three/InteriorComponents";
 import WiringSystem from "./three/WiringSystem";
 import RoofSolarPanels from "./three/RoofSolarPanels";
 import SunIndicator from "./three/SunIndicator";
+import {
+  Appliance,
+  SystemConfig,
+  totalDailyEnergy,
+  totalRunningLoad,
+  solarSizeRequired,
+  panelsRequired,
+  batteryEnergyWh,
+  batteryCapacityAh,
+  recommendedInverterW,
+} from "@/lib/solar-calculations";
 
 interface Props {
   components: PlacedComponent[];
@@ -14,6 +25,8 @@ interface Props {
   roofHeightM: number;
   roofType: string;
   roofPitchDeg: number;
+  appliances: Appliance[];
+  config: SystemConfig;
 }
 
 const HOUSE_WIDTH = 6;
@@ -21,14 +34,34 @@ const HOUSE_DEPTH = 5;
 const WALL_HEIGHT = 2.8;
 const ROOF_PITCH = 25;
 
-const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDeg }: Props) => {
-  const panelCount = components.filter(c => c.type === "panel" && c.visible).length || 4;
+const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDeg, appliances, config }: Props) => {
+  // Calculate actual system from appliances & config
+  const dailyWh = totalDailyEnergy(appliances);
+  const loadW = totalRunningLoad(appliances);
+  const solarW = solarSizeRequired(dailyWh, config.peakSunHours);
+  const calcPanelCount = panelsRequired(solarW, config.panelWattage);
+  const inverterW = recommendedInverterW(appliances);
+  const batEnergyWh = batteryEnergyWh(loadW, config.backupHours);
+  const batAh = batteryCapacityAh(batEnergyWh, config.voltage, config.batteryType);
+
+  // Determine number of battery units (each unit = one 200Ah battery visual)
+  const batteryUnitAh = config.manualBatteryAh || 200;
+  const batteryCount = Math.max(1, Math.ceil(batAh / batteryUnitAh));
+
+  // Fallback to component count if no appliances
+  const finalPanelCount = appliances.length > 0 ? calcPanelCount : components.filter(c => c.type === "panel" && c.visible).length || 4;
+  const finalBatteryCount = appliances.length > 0 ? Math.min(batteryCount, 6) : 1;
+  const inverterLabel = appliances.length > 0 ? `${(inverterW / 1000).toFixed(1)}kW` : "";
+  const batteryLabel = appliances.length > 0 ? `${batAh}Ah ${config.voltage}V` : "";
+  const panelLabel = appliances.length > 0 ? `${finalPanelCount}× ${config.panelWattage}W` : "";
 
   return (
     <div className="space-y-3">
       <h3 className="font-display text-lg font-bold text-foreground">🏠 3D House Installation View</h3>
       <p className="text-xs text-muted-foreground">
-        Solar panels on roof → DC wiring → Breaker → Inverter → Battery → Distribution Board (all inside)
+        {appliances.length > 0
+          ? `Calculated: ${finalPanelCount} panels (${(solarW / 1000).toFixed(1)}kW) · ${finalBatteryCount} batteries (${batAh}Ah) · ${(inverterW / 1000).toFixed(1)}kW inverter`
+          : "Add appliances in Load Sizing to see a system tailored to your needs"}
       </p>
       <div className="bg-secondary/20 border border-border rounded-xl overflow-hidden" style={{ height: "600px" }}>
         <Canvas
@@ -43,7 +76,6 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
           <Suspense fallback={null}>
             <Environment preset="sunset" environmentIntensity={0.7} />
 
-            {/* Sunlight */}
             <directionalLight
               position={[8, 12, -5]}
               intensity={2.2}
@@ -62,7 +94,6 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
             <ambientLight intensity={0.3} color="#e8f0ff" />
             <pointLight position={[0, WALL_HEIGHT * 0.8, 0]} intensity={0.6} color="#fff8e0" distance={6} />
 
-            {/* House structure */}
             <HouseStructure
               widthM={HOUSE_WIDTH}
               depthM={HOUSE_DEPTH}
@@ -70,24 +101,25 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
               roofPitch={ROOF_PITCH}
             />
 
-            {/* Solar panels on roof */}
             <RoofSolarPanels
               widthM={HOUSE_WIDTH}
               depthM={HOUSE_DEPTH}
               wallHeight={WALL_HEIGHT}
               roofPitch={ROOF_PITCH}
-              panelCount={panelCount}
+              panelCount={finalPanelCount}
+              panelLabel={panelLabel}
             />
 
-            {/* Interior components */}
             <InteriorComponents
               widthM={HOUSE_WIDTH}
               depthM={HOUSE_DEPTH}
               wallHeight={WALL_HEIGHT}
-              panelCount={panelCount}
+              panelCount={finalPanelCount}
+              batteryCount={finalBatteryCount}
+              inverterLabel={inverterLabel}
+              batteryLabel={batteryLabel}
             />
 
-            {/* Wiring connections */}
             <WiringSystem
               widthM={HOUSE_WIDTH}
               depthM={HOUSE_DEPTH}
@@ -96,7 +128,6 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
 
             <SunIndicator />
 
-            {/* Ground */}
             <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
               <planeGeometry args={[60, 60]} />
               <meshStandardMaterial color="#1a2810" roughness={1} />

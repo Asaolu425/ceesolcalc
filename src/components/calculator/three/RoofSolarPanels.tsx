@@ -10,7 +10,7 @@ interface Props {
   panelLabel?: string;
 }
 
-const RoofSolarPanels = ({ widthM, depthM, wallHeight, roofPitch, panelCount }: Props) => {
+const RoofSolarPanels = ({ widthM, depthM, wallHeight, roofPitch, panelCount, panelLabel = "" }: Props) => {
   const roofAngle = (roofPitch * Math.PI) / 180;
   const roofHalfW = widthM / 2;
   const roofSlantLength = roofHalfW / Math.cos(roofAngle);
