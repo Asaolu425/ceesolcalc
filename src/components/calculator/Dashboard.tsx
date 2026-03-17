@@ -133,7 +133,8 @@ const Dashboard = ({ appliances, config }: Props) => {
   const handlePDFExport = async () => {
     try {
       toast({ title: "Generating PDF...", description: "Please wait." });
-      await exportFullPDF({ appliances, config });
+      const threeDImageDataUrl = capture3DCanvas();
+      await exportFullPDF({ appliances, config, threeDImageDataUrl });
       toast({ title: "PDF Downloaded!", description: "Your solar report has been saved." });
     } catch {
       toast({ title: "PDF export failed", variant: "destructive" });
