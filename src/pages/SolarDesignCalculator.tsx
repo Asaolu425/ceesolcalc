@@ -175,20 +175,20 @@ const SolarDesignCalculator = () => {
               </motion.div>
 
               {/* Tab navigation */}
-              <div className="flex flex-wrap justify-center gap-2 mb-8">
+              <div className="grid grid-cols-3 sm:flex sm:flex-wrap sm:justify-center gap-1.5 sm:gap-2 mb-6 sm:mb-8">
                 {tabs.map((tab) => (
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                    className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
                       activeTab === tab.id
                         ? "bg-gradient-solar text-primary-foreground shadow-md"
                         : "bg-card border border-border text-muted-foreground hover:text-foreground hover:border-primary/30"
                     }`}
                   >
-                    <tab.icon className="w-4 h-4" />
+                    <tab.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                     <span className="hidden sm:inline">{tab.label}</span>
-                    <span className="sm:hidden">{tab.label.split(" ")[0]}</span>
+                    <span className="sm:hidden text-[11px]">{tab.label.split(" ")[0]}</span>
                   </button>
                 ))}
               </div>
