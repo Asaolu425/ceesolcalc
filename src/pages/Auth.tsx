@@ -152,7 +152,7 @@ const Auth = () => {
               <span className="text-gradient-solar">Solar System</span>
             </h2>
             <p className="text-muted-foreground max-w-sm leading-relaxed">
-              Access the Ceesol calculator to size inverters, panels, and batteries — optimized for Nigerian homes and businesses.
+              Access the CeeSol calculator to size inverters, panels, and batteries — optimized for Nigerian homes and businesses.
             </p>
 
             {/* Trust badges */}
