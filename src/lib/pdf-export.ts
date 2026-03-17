@@ -305,7 +305,7 @@ export async function exportFullPDF(opts: PDFExportOptions): Promise<void> {
   doc.addPage();
   pg++;
   header(doc);
-  y = 35;
+  y = 29;
   y = section(doc, y, "Appliance Load Analysis");
 
   // Column positions
