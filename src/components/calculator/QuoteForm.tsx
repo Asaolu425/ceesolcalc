@@ -110,10 +110,8 @@ body { font-family: 'Segoe UI', Arial, sans-serif; color: #222; max-width: 700px
 </div>
 
 <div class="footer">
-  <p><strong>Engineer:</strong> Engr Asaolu Emmanuel</p>
-  <p><strong>Company:</strong> Ceejay Solar</p>
   <p>Generated from: CeeSol Solar Calculator</p>
-  <p>© ${new Date().getFullYear()} Ceejay Solar. All rights reserved.</p>
+  <p>© ${new Date().getFullYear()} CeeSol Energy Platform. All rights reserved.</p>
 </div>
 </body></html>`;
   };

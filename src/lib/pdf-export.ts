@@ -138,7 +138,7 @@ function pgBreak(d: jsPDF, y: number, need: number): number {
   if (y + need > PH - 18) {
     d.addPage();
     header(d);
-    return 36;
+    return 29;
   }
   return y;
 }
