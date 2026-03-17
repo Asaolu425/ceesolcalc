@@ -20,135 +20,153 @@ interface PDFExportOptions {
 }
 
 // ─── Constants ──────────────────────────────────────────────────
-const BRAND_GREEN = [10, 107, 53] as const;
-const BRAND_DARK = [10, 25, 47] as const;
-const TEXT_DARK = [30, 30, 30] as const;
-const TEXT_MID = [100, 100, 100] as const;
-const TEXT_LIGHT = [150, 150, 150] as const;
-const WHITE = [255, 255, 255] as const;
-const LIGHT_BG = [248, 249, 250] as const;
+const CG = [10, 107, 53] as const;   // brand green
+const CD = [10, 25, 47] as const;    // brand dark
+const TD = [35, 35, 35] as const;    // text dark
+const TM = [110, 110, 110] as const; // text mid
+const TL = [160, 160, 160] as const; // text light
+const WH = [255, 255, 255] as const;
+const LB = [246, 248, 250] as const; // light bg
+const HL = [228, 243, 230] as const; // highlight green bg
 
-const PAGE_W = 210;
-const PAGE_H = 297;
-const MARGIN = 15;
-const CONTENT_W = PAGE_W - MARGIN * 2;
+const PW = 210;  // page width
+const PH = 297;  // page height
+const M = 18;    // margin
+const CW = PW - M * 2; // content width
+const LH = 5.5;  // line height for table rows
+const COL_VAL = PW - M; // right edge for values
 
-const naira = (n: number) => `₦${n.toLocaleString()}`;
+const fmt = (n: number) => n.toLocaleString("en-NG");
+const naira = (n: number) => `₦${fmt(n)}`;
 
-// ─── Real Price Lookups (from equipment catalog) ────────────────
-function estimatePanelPrice(watts: number, tier: string): number {
-  const match = SOLAR_PANELS.find(p => p.tier === tier && p.watts === watts);
-  if (match) return match.priceNaira;
-  const tierPanels = SOLAR_PANELS.filter(p => p.tier === tier);
-  if (tierPanels.length) return tierPanels[0].priceNaira;
-  return 140_000;
+// ─── Real Price Lookups ─────────────────────────────────────────
+function getPanelPrice(watts: number, tier: string): number {
+  const m = SOLAR_PANELS.find(p => p.tier === tier && p.watts === watts);
+  if (m) return m.priceNaira;
+  const tp = SOLAR_PANELS.filter(p => p.tier === tier);
+  return tp.length ? tp[0].priceNaira : 140_000;
 }
-
-function estimateInverterPrice(kva: number, tier: string): number {
-  const match = INVERTERS.find(i => i.tier === tier && i.ratedKva >= kva);
-  if (match) return match.priceNaira;
-  const tierInvs = INVERTERS.filter(i => i.tier === tier).sort((a, b) => b.ratedKva - a.ratedKva);
-  if (tierInvs.length) return tierInvs[0].priceNaira;
-  return 530_000;
+function getInverterPrice(kva: number, tier: string): number {
+  const m = INVERTERS.find(i => i.tier === tier && i.ratedKva >= kva);
+  if (m) return m.priceNaira;
+  const ti = INVERTERS.filter(i => i.tier === tier).sort((a, b) => b.ratedKva - a.ratedKva);
+  return ti.length ? ti[0].priceNaira : 530_000;
 }
-
-function estimateBatteryPrice(bat: typeof BATTERIES[0]): number {
+function getBatteryPrice(bat: typeof BATTERIES[0]): number {
   return bat.priceNaira;
 }
 
-// ─── PDF Helpers ────────────────────────────────────────────────
-function addHeader(doc: jsPDF) {
-  doc.setFillColor(...BRAND_DARK);
-  doc.rect(0, 0, PAGE_W, 32, "F");
-  doc.setFillColor(...BRAND_GREEN);
-  doc.rect(0, 32, PAGE_W, 1.5, "F");
+// ─── PDF Drawing Helpers ────────────────────────────────────────
+function header(d: jsPDF) {
+  d.setFillColor(...CD);
+  d.rect(0, 0, PW, 28, "F");
+  d.setFillColor(...CG);
+  d.rect(0, 28, PW, 1.2, "F");
 
-  doc.setTextColor(...WHITE);
-  doc.setFontSize(16);
-  doc.setFont("helvetica", "bold");
-  doc.text("CeeJay Solar", MARGIN, 14);
+  d.setTextColor(...WH);
+  d.setFontSize(14);
+  d.setFont("helvetica", "bold");
+  d.text("CEEJAY SOLAR", M, 12);
+  d.setFontSize(7.5);
+  d.setFont("helvetica", "normal");
+  d.text("Professional Solar Design & Installation  |  Powered by Ceesol", M, 19);
+  d.text("asaoluemmanuel2k@gmail.com  |  +234 905 047 1379", M, 25);
 
-  doc.setFontSize(8);
-  doc.setFont("helvetica", "normal");
-  doc.text("Professional Solar Design & Installation", MARGIN, 21);
-  doc.text("Powered by Ceesol", MARGIN, 27);
-
-  doc.setFontSize(7);
-  doc.text("asaoluemmanuel2k@gmail.com", PAGE_W - MARGIN, 14, { align: "right" });
-  doc.text("+234 905 047 1379", PAGE_W - MARGIN, 20, { align: "right" });
-  doc.text(`Date: ${new Date().toLocaleDateString("en-GB")}`, PAGE_W - MARGIN, 26, { align: "right" });
+  d.setFontSize(7);
+  d.text(new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }), PW - M, 25, { align: "right" });
 }
 
-function addFooter(doc: jsPDF, pageNum: number, totalPages: number) {
-  doc.setDrawColor(220, 220, 220);
-  doc.line(MARGIN, PAGE_H - 14, PAGE_W - MARGIN, PAGE_H - 14);
-  doc.setTextColor(...TEXT_LIGHT);
-  doc.setFontSize(6.5);
-  doc.text("Engineer: Engr Asaolu Emmanuel | CeeJay Solar | Ceesol Energy Platform", MARGIN, PAGE_H - 9);
-  doc.text(`Page ${pageNum} of ${totalPages}`, PAGE_W - MARGIN, PAGE_H - 9, { align: "right" });
+function footer(d: jsPDF, pg: number, total: number) {
+  d.setDrawColor(210, 210, 210);
+  d.line(M, PH - 12, PW - M, PH - 12);
+  d.setTextColor(...TL);
+  d.setFontSize(6);
+  d.text("Engr. Asaolu Emmanuel  |  CeeJay Solar  |  Ceesol Energy Platform", M, PH - 7);
+  d.text(`Page ${pg} / ${total}`, PW - M, PH - 7, { align: "right" });
 }
 
-function sectionTitle(doc: jsPDF, y: number, title: string, emoji: string): number {
-  doc.setFillColor(...BRAND_GREEN);
-  doc.rect(MARGIN, y, 3, 11, "F");
-  doc.setTextColor(...TEXT_DARK);
-  doc.setFontSize(12);
-  doc.setFont("helvetica", "bold");
-  doc.text(`${emoji}  ${title}`, MARGIN + 6, y + 8);
-  doc.setDrawColor(230, 230, 230);
-  doc.line(MARGIN, y + 13, PAGE_W - MARGIN, y + 13);
-  return y + 17;
+function section(d: jsPDF, y: number, title: string): number {
+  d.setFillColor(...CG);
+  d.rect(M, y, 2.5, 9, "F");
+  d.setTextColor(...TD);
+  d.setFontSize(11);
+  d.setFont("helvetica", "bold");
+  d.text(title, M + 6, y + 7);
+  d.setDrawColor(225, 225, 225);
+  d.line(M, y + 11, PW - M, y + 11);
+  return y + 15;
 }
 
-function tableRow(doc: jsPDF, y: number, label: string, value: string, highlight = false): number {
-  if (highlight) {
-    doc.setFillColor(232, 245, 233);
-    doc.rect(MARGIN, y - 3, CONTENT_W, 9, "F");
+function row(d: jsPDF, y: number, label: string, value: string, hl = false): number {
+  if (hl) {
+    d.setFillColor(...HL);
+    d.rect(M, y - 1, CW, LH + 2, "F");
   }
-  doc.setTextColor(...TEXT_MID);
-  doc.setFontSize(8.5);
-  doc.setFont("helvetica", "normal");
-  doc.text(label, MARGIN + 3, y + 2);
-  doc.setTextColor(...TEXT_DARK);
-  doc.setFont("helvetica", "bold");
-  doc.text(value, PAGE_W - MARGIN - 3, y + 2, { align: "right" });
-  return y + 9;
+  d.setTextColor(...TM);
+  d.setFontSize(8);
+  d.setFont("helvetica", "normal");
+  d.text(label, M + 4, y + 3.5);
+  d.setTextColor(...TD);
+  d.setFont("helvetica", "bold");
+  d.setFontSize(8);
+  d.text(value, COL_VAL - 4, y + 3.5, { align: "right" });
+  return y + LH + 2;
 }
 
-function checkPageBreak(doc: jsPDF, y: number, needed: number): number {
-  if (y + needed > PAGE_H - 20) {
-    doc.addPage();
-    addHeader(doc);
-    return 40;
+function rowDot(d: jsPDF, y: number, label: string, value: string): number {
+  d.setTextColor(...TM);
+  d.setFontSize(7.5);
+  d.setFont("helvetica", "normal");
+  d.text(label, M + 4, y + 3);
+  // dotted leader
+  const lw = d.getTextWidth(label);
+  const vw = d.getTextWidth(value);
+  const startX = M + 4 + lw + 2;
+  const endX = COL_VAL - 4 - vw - 2;
+  if (endX > startX) {
+    d.setDrawColor(200, 200, 200);
+    d.setLineDashPattern([0.5, 1.5], 0);
+    d.line(startX, y + 2, endX, y + 2);
+    d.setLineDashPattern([], 0);
+  }
+  d.setTextColor(...TD);
+  d.setFont("helvetica", "bold");
+  d.text(value, COL_VAL - 4, y + 3, { align: "right" });
+  return y + LH + 1;
+}
+
+function pgBreak(d: jsPDF, y: number, need: number): number {
+  if (y + need > PH - 18) {
+    d.addPage();
+    header(d);
+    return 36;
   }
   return y;
 }
 
-// ─── 3D Canvas Capture Helper ──────────────────────────────────
+// ─── 3D Canvas Capture ──────────────────────────────────────────
 export function capture3DCanvas(): string | null {
-  // Find the WebGL canvas in the DOM rendered by react-three-fiber
-  const canvases = document.querySelectorAll("canvas");
-  for (const c of canvases) {
-    const ctx = c.getContext("webgl2") || c.getContext("webgl");
-    if (ctx) {
-      // Force a render to ensure the canvas has content
+  const allCanvas = document.querySelectorAll("canvas");
+  for (const c of allCanvas) {
+    // Check if it's a WebGL canvas by looking at attributes set by r3f
+    if (c.getAttribute("data-engine") || c.style.display !== "none") {
       try {
-        return c.toDataURL("image/png");
-      } catch {
-        return null;
-      }
+        const dataUrl = c.toDataURL("image/png");
+        // Verify it's not blank (a blank canvas data URL is very short)
+        if (dataUrl.length > 1000) return dataUrl;
+      } catch { /* cross-origin or tainted */ }
     }
   }
   return null;
 }
 
-// ─── Main Export Function ───────────────────────────────────────
-export async function exportFullPDF(options: PDFExportOptions): Promise<void> {
-  const { appliances, config, clientName, clientEmail, clientPhone, location, notes, designerCanvasEl, threeDImageDataUrl, components, roofConfig } = options;
+// ─── Main Export ────────────────────────────────────────────────
+export async function exportFullPDF(opts: PDFExportOptions): Promise<void> {
+  const { appliances, config, clientName, clientEmail, clientPhone, location, notes, designerCanvasEl, threeDImageDataUrl, components, roofConfig } = opts;
 
   const doc = new jsPDF("portrait", "mm", "a4");
 
-  // Calculate system values
+  // ── Calculations ──
   const load = totalRunningLoad(appliances);
   const daily = totalDailyEnergy(appliances);
   const dailyKwh = daily / 1000;
@@ -163,338 +181,336 @@ export async function exportFullPDF(options: PDFExportOptions): Promise<void> {
   const solarProd = solarDailyProduction(actualSolarW, config.peakSunHours);
   const rechargeH = solarRechargeTime(batWh, actualSolarW);
   const backupH = backupTime(batAh, config.voltage, config.batteryType, load);
-  const backupHours = Math.floor(backupH);
-  const backupMinutes = Math.round((backupH % 1) * 60);
+  const bHrs = Math.floor(backupH);
+  const bMin = Math.round((backupH % 1) * 60);
 
-  // Cost estimates using real catalog prices
+  // ── Prices ──
   const matchedPanel = SOLAR_PANELS.find(p => p.watts === config.panelWattage) || SOLAR_PANELS[4];
   const matchedInverter = INVERTERS.find(i => i.ratedKva >= invKva / 1000) || INVERTERS[5];
   const matchedBattery = BATTERIES.find(b => b.capacityAh >= 100) || BATTERIES[5];
-  const panelUnitPrice = estimatePanelPrice(config.panelWattage, matchedPanel?.tier || "Mid-Range");
-  const panelsCost = panelUnitPrice * numPanels;
-  const inverterCost = estimateInverterPrice(invKva / 1000, matchedInverter?.tier || "Mid-Range");
-  const batteryUnits = Math.max(1, Math.ceil(batAh / (matchedBattery?.capacityAh || 200)));
-  const batteryUnitPrice = estimateBatteryPrice(matchedBattery);
-  const batteryCost = batteryUnitPrice * batteryUnits;
-  const accessoriesCost = Math.round((panelsCost + inverterCost + batteryCost) * 0.08);
-  const installationCost = Math.round((panelsCost + inverterCost + batteryCost) * 0.12);
-  const totalCost = panelsCost + inverterCost + batteryCost + accessoriesCost + installationCost;
+
+  const panelUP = getPanelPrice(config.panelWattage, matchedPanel?.tier || "Mid-Range");
+  const panelsCost = panelUP * numPanels;
+  const inverterCost = getInverterPrice(invKva / 1000, matchedInverter?.tier || "Mid-Range");
+  const batUnits = Math.max(1, Math.ceil(batAh / (matchedBattery?.capacityAh || 200)));
+  const batUP = getBatteryPrice(matchedBattery);
+  const batteryCost = batUP * batUnits;
+  const accessCost = Math.round((panelsCost + inverterCost + batteryCost) * 0.08);
+  const installCost = Math.round((panelsCost + inverterCost + batteryCost) * 0.12);
+  const totalCost = panelsCost + inverterCost + batteryCost + accessCost + installCost;
+
+  const monthlyKwh = dailyKwh * 30;
+  const monthlyFuel = Math.round(monthlyKwh * 0.4 * 1200);
+  const monthlySav = monthlyFuel;
+  const roiMo = monthlySav > 0 ? Math.ceil(totalCost / monthlySav) : 0;
+
+  const recs = autoMatchSystem(load, daily, config.backupHours, config.peakSunHours);
+  const rec = recs.find(r => r.tier === "Mid-Range") || recs[0];
+
+  // Page count
+  let totalPg = 2;
+  if (components && components.length > 0) totalPg++;
+  if (threeDImageDataUrl) totalPg++;
+  let pg = 0;
+
+  // ══════════════════════════════════════════════════════════════
+  // PAGE 1 — System Summary & Cost
+  // ══════════════════════════════════════════════════════════════
+  pg++;
+  header(doc);
+  let y = 35;
+
+  // Title
+  doc.setFillColor(...LB);
+  doc.roundedRect(M, y, CW, 22, 2, 2, "F");
+  doc.setTextColor(...CG);
+  doc.setFontSize(16);
+  doc.setFont("helvetica", "bold");
+  doc.text("Solar System Design Report", PW / 2, y + 10, { align: "center" });
+  doc.setTextColor(...TM);
+  doc.setFontSize(8);
+  doc.setFont("helvetica", "normal");
+  doc.text("Professional Installation Proposal", PW / 2, y + 17, { align: "center" });
+  y += 27;
+
+  // Client
+  if (clientName || clientEmail || clientPhone || location) {
+    y = section(doc, y, "Client Information");
+    if (clientName) y = row(doc, y, "Name", clientName);
+    if (clientEmail) y = row(doc, y, "Email", clientEmail);
+    if (clientPhone) y = row(doc, y, "Phone", clientPhone);
+    if (location) y = row(doc, y, "Location", location);
+    y += 3;
+  }
+
+  // System Overview
+  y = section(doc, y, "System Overview");
+  y = row(doc, y, "Daily Energy Consumption", `${dailyKwh.toFixed(1)} kWh`);
+  y = row(doc, y, "Peak Running Load", `${fmt(load)} W`);
+  y = row(doc, y, "Solar Array Size", `${fmt(actualSolarW)} W  (${numPanels} x ${config.panelWattage}W)`);
+  y = row(doc, y, "Inverter Capacity", `${(invW / 1000).toFixed(1)} kW  /  ${fmt(invKva)} VA`);
+  y = row(doc, y, "Battery Bank", `${fmt(batAh)} Ah  (${config.voltage}V, ${config.batteryType})`);
+  y = row(doc, y, "Total Battery Storage", `${batKwh} kWh`);
+  y = row(doc, y, "Estimated Backup Time", `${bHrs} hours ${bMin} minutes`, true);
+  y = row(doc, y, "Solar Recharge Time", `${rechargeH} hours`);
+  y = row(doc, y, "Daily Solar Production", `${(solarProd / 1000).toFixed(1)} kWh`);
+  y += 3;
+
+  // Equipment
+  if (rec) {
+    y = pgBreak(doc, y, 50);
+    y = section(doc, y, "Recommended Equipment");
+    y = row(doc, y, "Solar Panel", `${rec.panel.brand} ${rec.panel.model} (${rec.panel.watts}W)`);
+    y = row(doc, y, "Panel Count", `${rec.panelCount} panels = ${fmt(rec.totalSolarW)}W`);
+    y = row(doc, y, "Inverter", `${rec.inverter.brand} ${rec.inverter.model} (${rec.inverter.ratedKva} kVA)`);
+    y = row(doc, y, "Battery", `${rec.battery.brand} ${rec.battery.model} (${rec.battery.capacityAh}Ah)`);
+    y = row(doc, y, "Battery Count", `${rec.batteryCount} units = ${rec.totalStorageKwh} kWh`);
+    y += 3;
+  }
+
+  // Cost
+  y = pgBreak(doc, y, 70);
+  y = section(doc, y, "Cost Estimate (Naira)");
+  y = rowDot(doc, y, `Solar Panels (${numPanels} x ${config.panelWattage}W)`, naira(panelsCost));
+  y = rowDot(doc, y, `Inverter (${(invW / 1000).toFixed(1)} kW)`, naira(inverterCost));
+  y = rowDot(doc, y, `Batteries (${batUnits} x ${matchedBattery?.capacityAh || 200}Ah)`, naira(batteryCost));
+  y = rowDot(doc, y, "Accessories & Wiring (8%)", naira(accessCost));
+  y = rowDot(doc, y, "Installation (12%)", naira(installCost));
+  y += 1;
+
+  // Total bar
+  doc.setFillColor(...CG);
+  doc.roundedRect(M, y, CW, 11, 2, 2, "F");
+  doc.setTextColor(...WH);
+  doc.setFontSize(9);
+  doc.setFont("helvetica", "bold");
+  doc.text("TOTAL ESTIMATED COST", M + 5, y + 7.5);
+  doc.setFontSize(12);
+  doc.text(naira(totalCost), COL_VAL - 5, y + 7.5, { align: "right" });
+  y += 16;
 
   // Savings
-  const dieselLitersPerKwh = 0.4;
-  const dieselPricePerLiter = 1200;
-  const monthlyKwh = dailyKwh * 30;
-  const monthlyFuelCost = monthlyKwh * dieselLitersPerKwh * dieselPricePerLiter;
-  const monthlySavings = monthlyFuelCost;
-  const roiMonths = monthlySavings > 0 ? Math.ceil(totalCost / monthlySavings) : 0;
-  const roiYears = (roiMonths / 12).toFixed(1);
+  y = pgBreak(doc, y, 45);
+  y = section(doc, y, "Savings & ROI");
+  y = row(doc, y, "Monthly Generator Fuel Cost", naira(monthlyFuel));
+  y = row(doc, y, "Monthly Solar Savings", naira(monthlySav), true);
+  y = row(doc, y, "Annual Savings", naira(monthlySav * 12));
+  y = row(doc, y, "Payback Period", `${(roiMo / 12).toFixed(1)} years (${roiMo} months)`);
+  y = row(doc, y, "25-Year Net Savings", naira(monthlySav * 12 * 25 - totalCost));
 
-  // Equipment recommendation
-  const recommendations = autoMatchSystem(load, daily, config.backupHours, config.peakSunHours);
-  const rec = recommendations.find(r => r.tier === "Mid-Range") || recommendations[0];
-
-  let pageNum = 0;
-  const countPages = () => {
-    let p = 2; // page 1 + page 2
-    if (components && components.length > 0) p++;
-    if (threeDImageDataUrl || designerCanvasEl) p++;
-    return p;
-  };
-  const totalPages = countPages();
+  footer(doc, pg, totalPg);
 
   // ══════════════════════════════════════════════════════════════
-  // PAGE 1: Proposal Summary
-  // ══════════════════════════════════════════════════════════════
-  pageNum++;
-  addHeader(doc);
-  let y = 40;
-
-  // Title block
-  doc.setFillColor(248, 249, 250);
-  doc.roundedRect(MARGIN, y, CONTENT_W, 28, 3, 3, "F");
-  doc.setTextColor(...BRAND_GREEN);
-  doc.setFontSize(18);
-  doc.setFont("helvetica", "bold");
-  doc.text("Solar System Design Report", PAGE_W / 2, y + 12, { align: "center" });
-  doc.setTextColor(...TEXT_MID);
-  doc.setFontSize(9);
-  doc.setFont("helvetica", "normal");
-  doc.text("& Installation Proposal", PAGE_W / 2, y + 21, { align: "center" });
-  y += 34;
-
-  // Client info
-  if (clientName || clientEmail || clientPhone || location) {
-    y = sectionTitle(doc, y, "Client Information", "👤");
-    if (clientName) y = tableRow(doc, y, "Client Name", clientName);
-    if (clientEmail) y = tableRow(doc, y, "Email", clientEmail);
-    if (clientPhone) y = tableRow(doc, y, "Phone", clientPhone);
-    if (location) y = tableRow(doc, y, "Location", location);
-    y += 4;
-  }
-
-  // System overview
-  y = sectionTitle(doc, y, "System Overview", "⚡");
-  y = tableRow(doc, y, "Daily Energy Consumption", `${dailyKwh.toFixed(1)} kWh`);
-  y = tableRow(doc, y, "Peak Running Load", `${load.toLocaleString()} W`);
-  y = tableRow(doc, y, "Solar Array", `${actualSolarW.toLocaleString()} W  (${numPanels} × ${config.panelWattage}W)`);
-  y = tableRow(doc, y, "Inverter Size", `${(invW / 1000).toFixed(1)} kW  (${invKva} kVA)`);
-  y = tableRow(doc, y, "Battery Capacity", `${batAh} Ah  (${config.voltage}V ${config.batteryType})`);
-  y = tableRow(doc, y, "Battery Storage", `${batKwh} kWh`);
-  y = tableRow(doc, y, "Estimated Backup Time", `${backupHours}h ${backupMinutes}m`, true);
-  y = tableRow(doc, y, "Solar Recharge Time", `${rechargeH} hours`);
-  y = tableRow(doc, y, "Daily Solar Production", `${(solarProd / 1000).toFixed(1)} kWh`);
-  y += 4;
-
-  // Recommended equipment summary
-  if (rec) {
-    y = checkPageBreak(doc, y, 55);
-    y = sectionTitle(doc, y, "Recommended Equipment", "🔧");
-    y = tableRow(doc, y, "Solar Panel", `${rec.panel.brand} ${rec.panel.model}  (${rec.panel.watts}W ${rec.panel.type})`);
-    y = tableRow(doc, y, "Panel Quantity", `${rec.panelCount} panels  =  ${rec.totalSolarW}W total`);
-    y = tableRow(doc, y, "Inverter", `${rec.inverter.brand} ${rec.inverter.model}  (${rec.inverter.ratedKva}kVA)`);
-    y = tableRow(doc, y, "Battery", `${rec.battery.brand} ${rec.battery.model}  (${rec.battery.capacityAh}Ah ${rec.battery.type})`);
-    y = tableRow(doc, y, "Battery Quantity", `${rec.batteryCount} units  =  ${rec.totalStorageKwh}kWh total`);
-    y += 4;
-  }
-
-  // Cost estimate
-  y = checkPageBreak(doc, y, 75);
-  y = sectionTitle(doc, y, "Cost Estimate", "💰");
-  y = tableRow(doc, y, `Solar Panels  (${numPanels} × ${config.panelWattage}W @ ${naira(panelUnitPrice)})`, naira(panelsCost));
-  y = tableRow(doc, y, `Inverter  (${(invW / 1000).toFixed(1)}kW / ${invKva}kVA)`, naira(inverterCost));
-  y = tableRow(doc, y, `Batteries  (${batteryUnits} × ${matchedBattery?.capacityAh || 200}Ah @ ${naira(batteryUnitPrice)})`, naira(batteryCost));
-  y = tableRow(doc, y, "Accessories & Wiring  (8%)", naira(accessoriesCost));
-  y = tableRow(doc, y, "Installation  (12%)", naira(installationCost));
-
-  // Total highlight box
-  doc.setFillColor(...BRAND_GREEN);
-  doc.roundedRect(MARGIN, y, CONTENT_W, 12, 2, 2, "F");
-  doc.setTextColor(...WHITE);
-  doc.setFontSize(10);
-  doc.setFont("helvetica", "bold");
-  doc.text("TOTAL ESTIMATED COST", MARGIN + 4, y + 8);
-  doc.setFontSize(13);
-  doc.text(naira(totalCost), PAGE_W - MARGIN - 4, y + 8, { align: "right" });
-  y += 17;
-
-  // Savings & ROI
-  y = checkPageBreak(doc, y, 50);
-  y = sectionTitle(doc, y, "Savings & ROI", "📊");
-  y = tableRow(doc, y, "Monthly Generator Cost (Diesel)", naira(Math.round(monthlyFuelCost)));
-  y = tableRow(doc, y, "Monthly Solar Savings", naira(Math.round(monthlySavings)), true);
-  y = tableRow(doc, y, "Annual Savings", naira(Math.round(monthlySavings * 12)));
-  y = tableRow(doc, y, "Payback Period", `${roiYears} years  (${roiMonths} months)`);
-  y = tableRow(doc, y, "25-Year Net Profit", naira(Math.round(monthlySavings * 12 * 25 - totalCost)));
-
-  addFooter(doc, pageNum, totalPages);
-
-  // ══════════════════════════════════════════════════════════════
-  // PAGE 2: Appliance Load Details
+  // PAGE 2 — Appliance Table
   // ══════════════════════════════════════════════════════════════
   doc.addPage();
-  pageNum++;
-  addHeader(doc);
-  y = 40;
-  y = sectionTitle(doc, y, "Appliance Load Analysis", "📋");
+  pg++;
+  header(doc);
+  y = 35;
+  y = section(doc, y, "Appliance Load Analysis");
 
-  // Table header
-  doc.setFillColor(...BRAND_DARK);
-  doc.rect(MARGIN, y, CONTENT_W, 7, "F");
-  doc.setTextColor(...WHITE);
+  // Column positions
+  const c0 = M + 4;       // Appliance name
+  const c1 = M + 85;      // Qty (center)
+  const c2 = M + 108;     // Watts (center)
+  const c3 = M + 132;     // Hrs/Day (center)
+  const c4 = COL_VAL - 4; // Wh/Day (right)
+
+  // Header row
+  doc.setFillColor(...CD);
+  doc.rect(M, y, CW, 8, "F");
+  doc.setTextColor(...WH);
   doc.setFontSize(7);
   doc.setFont("helvetica", "bold");
-  const colX = [MARGIN + 3, MARGIN + 82, MARGIN + 102, MARGIN + 126, MARGIN + 152];
-  doc.text("Appliance", colX[0], y + 5);
-  doc.text("Qty", colX[1], y + 5);
-  doc.text("Watts", colX[2], y + 5);
-  doc.text("Hrs/Day", colX[3], y + 5);
-  doc.text("Wh/Day", colX[4], y + 5);
-  y += 9;
+  doc.text("APPLIANCE", c0, y + 5.5);
+  doc.text("QTY", c1, y + 5.5, { align: "center" });
+  doc.text("WATTS", c2, y + 5.5, { align: "center" });
+  doc.text("HRS/DAY", c3, y + 5.5, { align: "center" });
+  doc.text("WH/DAY", c4, y + 5.5, { align: "right" });
+  y += 10;
 
   appliances.forEach((a, i) => {
-    y = checkPageBreak(doc, y, 7);
+    y = pgBreak(doc, y, 7);
     if (i % 2 === 0) {
-      doc.setFillColor(...LIGHT_BG);
-      doc.rect(MARGIN, y - 3, CONTENT_W, 7, "F");
+      doc.setFillColor(...LB);
+      doc.rect(M, y - 1, CW, 7, "F");
     }
-    doc.setTextColor(...TEXT_DARK);
+    const whDay = a.quantity * a.watts * a.hoursPerDay;
+    doc.setTextColor(...TD);
     doc.setFontSize(7.5);
     doc.setFont("helvetica", "normal");
-    doc.text((a.name || "Unnamed").slice(0, 35), colX[0], y + 2);
-    doc.text(String(a.quantity), colX[1], y + 2);
-    doc.text(String(a.watts), colX[2], y + 2);
-    doc.text(String(a.hoursPerDay), colX[3], y + 2);
+    doc.text((a.name || "Unnamed").substring(0, 32), c0, y + 3.5);
+    doc.text(String(a.quantity), c1, y + 3.5, { align: "center" });
+    doc.text(fmt(a.watts), c2, y + 3.5, { align: "center" });
+    doc.text(String(a.hoursPerDay), c3, y + 3.5, { align: "center" });
     doc.setFont("helvetica", "bold");
-    doc.text((a.quantity * a.watts * a.hoursPerDay).toLocaleString(), colX[4], y + 2);
+    doc.text(fmt(whDay), c4, y + 3.5, { align: "right" });
     y += 7;
   });
 
-  // Totals row
-  y += 2;
-  doc.setFillColor(232, 245, 233);
-  doc.rect(MARGIN, y - 3, CONTENT_W, 9, "F");
-  doc.setTextColor(...BRAND_GREEN);
-  doc.setFontSize(8.5);
+  // Totals
+  y += 1;
+  doc.setFillColor(...HL);
+  doc.rect(M, y - 1, CW, 8, "F");
+  doc.setTextColor(...CG);
+  doc.setFontSize(8);
   doc.setFont("helvetica", "bold");
-  doc.text("TOTAL", colX[0], y + 3);
-  doc.text(`${load.toLocaleString()} W`, colX[2], y + 3);
-  doc.text(`${daily.toLocaleString()} Wh`, colX[4], y + 3);
-  y += 14;
+  doc.text("TOTAL", c0, y + 4);
+  doc.text(`${fmt(load)} W`, c2, y + 4, { align: "center" });
+  doc.text(`${fmt(daily)} Wh`, c4, y + 4, { align: "right" });
+  y += 12;
 
   // Notes
   if (notes) {
-    y = checkPageBreak(doc, y, 25);
-    y = sectionTitle(doc, y, "Notes", "📝");
-    doc.setTextColor(...TEXT_MID);
-    doc.setFontSize(8);
+    y = pgBreak(doc, y, 20);
+    y = section(doc, y, "Notes");
+    doc.setTextColor(...TM);
+    doc.setFontSize(7.5);
     doc.setFont("helvetica", "normal");
-    const noteLines = doc.splitTextToSize(notes, CONTENT_W - 10);
-    doc.text(noteLines, MARGIN + 5, y + 2);
-    y += noteLines.length * 4 + 8;
+    const lines = doc.splitTextToSize(notes, CW - 8);
+    doc.text(lines, M + 4, y + 3);
+    y += lines.length * 4 + 6;
   }
 
-  addFooter(doc, pageNum, totalPages);
+  footer(doc, pg, totalPg);
 
   // ══════════════════════════════════════════════════════════════
-  // PAGE 3: BOM (if components exist)
+  // PAGE 3 — BOM (if components)
   // ══════════════════════════════════════════════════════════════
   if (components && components.length > 0) {
     doc.addPage();
-    pageNum++;
-    addHeader(doc);
-    y = 40;
-    y = sectionTitle(doc, y, "Bill of Materials", "📦");
+    pg++;
+    header(doc);
+    y = 35;
+    y = section(doc, y, "Bill of Materials");
 
     const grouped = components.reduce<Record<string, { count: number; comp: PlacedComponent }>>((acc, c) => {
-      const key = c.label;
-      if (!acc[key]) acc[key] = { count: 0, comp: c };
-      acc[key].count++;
+      const k = c.label;
+      if (!acc[k]) acc[k] = { count: 0, comp: c };
+      acc[k].count++;
       return acc;
     }, {});
     const items = Object.values(grouped).sort((a, b) => a.comp.type.localeCompare(b.comp.type));
 
-    // BOM table header
-    doc.setFillColor(...BRAND_DARK);
-    doc.rect(MARGIN, y, CONTENT_W, 7, "F");
-    doc.setTextColor(...WHITE);
+    doc.setFillColor(...CD);
+    doc.rect(M, y, CW, 8, "F");
+    doc.setTextColor(...WH);
     doc.setFontSize(7);
     doc.setFont("helvetica", "bold");
-    doc.text("#", MARGIN + 3, y + 5);
-    doc.text("Component", MARGIN + 12, y + 5);
-    doc.text("Type", MARGIN + 90, y + 5);
-    doc.text("Specs", MARGIN + 120, y + 5);
-    doc.text("Qty", PAGE_W - MARGIN - 5, y + 5, { align: "right" });
-    y += 9;
+    doc.text("#", M + 4, y + 5.5);
+    doc.text("COMPONENT", M + 14, y + 5.5);
+    doc.text("TYPE", M + 95, y + 5.5);
+    doc.text("SPECS", M + 125, y + 5.5);
+    doc.text("QTY", COL_VAL - 4, y + 5.5, { align: "right" });
+    y += 10;
 
     items.forEach((item, i) => {
-      y = checkPageBreak(doc, y, 7);
+      y = pgBreak(doc, y, 7);
       if (i % 2 === 0) {
-        doc.setFillColor(...LIGHT_BG);
-        doc.rect(MARGIN, y - 3, CONTENT_W, 7, "F");
+        doc.setFillColor(...LB);
+        doc.rect(M, y - 1, CW, 7, "F");
       }
-      doc.setTextColor(...TEXT_DARK);
+      doc.setTextColor(...TD);
       doc.setFontSize(7);
       doc.setFont("helvetica", "normal");
-      doc.text(String(i + 1), MARGIN + 3, y + 2);
-      doc.text(item.comp.label.slice(0, 30), MARGIN + 12, y + 2);
-      doc.text(item.comp.type.replace("-", " "), MARGIN + 90, y + 2);
-      doc.text((item.comp.specs || "—").slice(0, 25), MARGIN + 120, y + 2);
+      doc.text(String(i + 1), M + 4, y + 3.5);
+      doc.text(item.comp.label.substring(0, 28), M + 14, y + 3.5);
+      doc.text(item.comp.type.replace(/-/g, " "), M + 95, y + 3.5);
+      doc.text((item.comp.specs || "—").substring(0, 22), M + 125, y + 3.5);
       doc.setFont("helvetica", "bold");
-      doc.text(String(item.count), PAGE_W - MARGIN - 5, y + 2, { align: "right" });
+      doc.text(String(item.count), COL_VAL - 4, y + 3.5, { align: "right" });
       y += 7;
     });
 
     if (roofConfig) {
-      y += 8;
-      y = sectionTitle(doc, y, "Roof Configuration", "🏠");
-      y = tableRow(doc, y, "Roof Type", roofConfig.type.charAt(0).toUpperCase() + roofConfig.type.slice(1));
-      y = tableRow(doc, y, "Dimensions", `${roofConfig.widthM}m × ${roofConfig.heightM}m`);
-      y = tableRow(doc, y, "Available Area", `${(roofConfig.widthM * roofConfig.heightM).toFixed(1)} m²`);
+      y += 6;
+      y = section(doc, y, "Roof Configuration");
+      y = row(doc, y, "Roof Type", roofConfig.type.charAt(0).toUpperCase() + roofConfig.type.slice(1));
+      y = row(doc, y, "Dimensions", `${roofConfig.widthM}m x ${roofConfig.heightM}m`);
+      y = row(doc, y, "Available Area", `${(roofConfig.widthM * roofConfig.heightM).toFixed(1)} m²`);
     }
 
-    addFooter(doc, pageNum, totalPages);
+    footer(doc, pg, totalPg);
   }
 
   // ══════════════════════════════════════════════════════════════
-  // PAGE: 3D Installation View + Designer Layout
+  // PAGE — 3D Installation View
   // ══════════════════════════════════════════════════════════════
-  const has3D = !!threeDImageDataUrl;
-  const hasDesigner = !!designerCanvasEl;
-
-  if (has3D || hasDesigner) {
+  if (threeDImageDataUrl) {
     doc.addPage();
-    pageNum++;
-    addHeader(doc);
-    y = 40;
+    pg++;
+    header(doc);
+    y = 35;
+    y = section(doc, y, "3D Installation Preview");
 
-    // 3D Installation View
-    if (has3D && threeDImageDataUrl) {
-      y = sectionTitle(doc, y, "3D Installation Preview", "🏠");
+    try {
+      // Load image to get real dimensions
+      const imgEl = await loadImage(threeDImageDataUrl);
+      const ratio = imgEl.height / imgEl.width;
+      const imgW = CW;
+      const maxH = PH - y - 30;
+      const imgH = Math.min(imgW * ratio, maxH);
 
-      try {
-        const imgW = CONTENT_W;
-        // Create a temp image to get aspect ratio
-        const img = new Image();
-        img.src = threeDImageDataUrl;
-        const aspectRatio = img.naturalHeight && img.naturalWidth ? img.naturalHeight / img.naturalWidth : 0.6;
-        const imgH = imgW * aspectRatio;
-        const maxImgH = has3D && hasDesigner ? (PAGE_H - y - 80) / 2 : PAGE_H - y - 30;
-        const finalH = Math.min(imgH, maxImgH);
+      doc.setDrawColor(200, 200, 200);
+      doc.roundedRect(M - 0.5, y - 0.5, imgW + 1, imgH + 1, 1.5, 1.5, "S");
+      doc.addImage(threeDImageDataUrl, "PNG", M, y, imgW, imgH);
+      y += imgH + 5;
 
-        // Add a subtle border
-        doc.setDrawColor(220, 220, 220);
-        doc.roundedRect(MARGIN - 0.5, y - 0.5, imgW + 1, finalH + 1, 2, 2, "S");
-        doc.addImage(threeDImageDataUrl, "PNG", MARGIN, y, imgW, finalH);
-        y += finalH + 4;
-
-        doc.setTextColor(...TEXT_LIGHT);
-        doc.setFontSize(6.5);
-        doc.text("3D visualization generated by CeeSol Solar Design Platform", PAGE_W / 2, y, { align: "center" });
-        y += 10;
-      } catch (err) {
-        console.error("Failed to add 3D image to PDF:", err);
-      }
+      // System info below image
+      doc.setTextColor(...TM);
+      doc.setFontSize(7);
+      doc.setFont("helvetica", "normal");
+      doc.text(`${numPanels} x ${config.panelWattage}W solar panels  |  ${fmt(batAh)}Ah battery  |  ${(invW / 1000).toFixed(1)}kW inverter`, PW / 2, y, { align: "center" });
+      y += 5;
+      doc.setTextColor(...TL);
+      doc.setFontSize(6);
+      doc.text("3D visualization generated by CeeSol Solar Design Platform", PW / 2, y, { align: "center" });
+    } catch (err) {
+      console.error("Failed to add 3D image:", err);
+      doc.setTextColor(...TM);
+      doc.setFontSize(8);
+      doc.text("3D preview not available — view the Designer 3D tab before exporting.", M + 4, y + 5);
     }
 
-    // Designer Canvas capture
-    if (hasDesigner && designerCanvasEl) {
-      y = checkPageBreak(doc, y, 120);
-      y = sectionTitle(doc, y, "Visual Design Layout", "🎨");
-
-      try {
-        const canvas = await html2canvas(designerCanvasEl, {
-          backgroundColor: "#0a1210",
-          scale: 2,
-          useCORS: true,
-          logging: false,
-        });
-
-        const imgData = canvas.toDataURL("image/png");
-        const imgW = CONTENT_W;
-        const imgH = (canvas.height / canvas.width) * imgW;
-        const maxImgH = PAGE_H - y - 25;
-        const finalH = Math.min(imgH, maxImgH);
-
-        doc.setDrawColor(220, 220, 220);
-        doc.roundedRect(MARGIN - 0.5, y - 0.5, imgW + 1, finalH + 1, 2, 2, "S");
-        doc.addImage(imgData, "PNG", MARGIN, y, imgW, finalH);
-        y += finalH + 4;
-
-        doc.setTextColor(...TEXT_LIGHT);
-        doc.setFontSize(6.5);
-        doc.text("Layout from CeeSol Visual Designer", PAGE_W / 2, y, { align: "center" });
-      } catch (err) {
-        console.error("Failed to capture designer canvas:", err);
-      }
-    }
-
-    addFooter(doc, pageNum, totalPages);
+    footer(doc, pg, totalPg);
   }
 
-  // Save
-  const fileName = clientName
-    ? `CeeJay-Solar-Proposal-${clientName.replace(/\s+/g, "-")}.pdf`
-    : `CeeJay-Solar-Report-${new Date().toISOString().slice(0, 10)}.pdf`;
+  // ── Designer Canvas ──
+  if (designerCanvasEl) {
+    try {
+      const canvas = await html2canvas(designerCanvasEl, { backgroundColor: "#0a1210", scale: 2, useCORS: true, logging: false });
+      if (!threeDImageDataUrl) {
+        doc.addPage();
+        pg++;
+        header(doc);
+        y = 35;
+      } else {
+        y = pgBreak(doc, y, 100);
+      }
+      y = section(doc, y, "Visual Design Layout");
+      const imgData = canvas.toDataURL("image/png");
+      const imgW = CW;
+      const imgH = Math.min((canvas.height / canvas.width) * imgW, PH - y - 25);
+      doc.addImage(imgData, "PNG", M, y, imgW, imgH);
+      footer(doc, pg, totalPg);
+    } catch (err) {
+      console.error("Designer canvas capture failed:", err);
+    }
+  }
 
-  doc.save(fileName);
+  // ── Save ──
+  const fn = clientName
+    ? `CeeJay-Solar-Report-${clientName.replace(/\s+/g, "-")}.pdf`
+    : `CeeJay-Solar-Report-${new Date().toISOString().slice(0, 10)}.pdf`;
+  doc.save(fn);
+}
+
+// Helper to load image and get real dimensions
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
 }
