@@ -192,7 +192,7 @@ const Auth = () => {
           {/* Mobile logo */}
           <div className="text-center mb-8 lg:hidden">
             <div className="flex items-center justify-center gap-3 mb-2">
-              <img src={logo} alt="CeeJay Solar" className="h-12 w-12 object-contain" />
+              <img src={logo} alt="CeeSol" className="h-12 w-12 object-contain" />
               <span className="font-display text-2xl font-bold text-foreground">
                 Cee<span className="text-gradient-solar">Sol</span>
               </span>
