@@ -242,7 +242,7 @@ const SolarDesignCalculator = () => {
                   <CableAndROI config={config} setConfig={setConfig} dailyEnergyKwh={dailyKwh} />
                 )}
                 {activeTab === "dashboard" && (
-                  <Dashboard appliances={appliances} config={config} />
+                  <Dashboard appliances={appliances} config={config} threeDImageDataUrl={threeDImageDataUrl} />
                 )}
               </motion.div>
             </>
