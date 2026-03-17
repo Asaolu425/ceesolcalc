@@ -142,9 +142,9 @@ const Auth = () => {
             transition={{ duration: 0.8, delay: 0.3 }}
           >
             <div className="flex items-center gap-3 mb-6">
-              <img src={logo} alt="CeeJay Solar" className="h-12 w-12 object-contain" />
+              <img src={logo} alt="CeeSol" className="h-12 w-12 object-contain" />
               <span className="font-display text-2xl font-bold text-foreground">
-                CeeJay <span className="text-gradient-solar">Solar</span>
+                Cee<span className="text-gradient-solar">Sol</span>
               </span>
             </div>
             <h2 className="font-display text-3xl xl:text-4xl font-bold text-foreground leading-tight mb-4">
@@ -152,7 +152,7 @@ const Auth = () => {
               <span className="text-gradient-solar">Solar System</span>
             </h2>
             <p className="text-muted-foreground max-w-sm leading-relaxed">
-              Access the Ceesol calculator to size inverters, panels, and batteries — optimized for Nigerian homes and businesses.
+              Access the CeeSol calculator to size inverters, panels, and batteries — optimized for Nigerian homes and businesses.
             </p>
 
             {/* Trust badges */}
@@ -192,9 +192,9 @@ const Auth = () => {
           {/* Mobile logo */}
           <div className="text-center mb-8 lg:hidden">
             <div className="flex items-center justify-center gap-3 mb-2">
-              <img src={logo} alt="CeeJay Solar" className="h-12 w-12 object-contain" />
+              <img src={logo} alt="CeeSol" className="h-12 w-12 object-contain" />
               <span className="font-display text-2xl font-bold text-foreground">
-                CeeJay <span className="text-gradient-solar">Solar</span>
+                Cee<span className="text-gradient-solar">Sol</span>
               </span>
             </div>
           </div>
@@ -218,7 +218,7 @@ const Auth = () => {
                 </motion.h2>
               </AnimatePresence>
               <p className="text-sm text-muted-foreground mt-1">
-                {isLogin ? "Sign in to access the Ceesol Calculator" : "Join CeeJay Solar to get started"}
+                {isLogin ? "Sign in to access the CeeSol Calculator" : "Join CeeSol to get started"}
               </p>
             </motion.div>
 
@@ -351,11 +351,6 @@ const Auth = () => {
           </motion.div>
 
           {/* Back link */}
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="text-center mt-6">
-            <a href="/" className="text-sm text-muted-foreground hover:text-primary transition-colors">
-              ← Back to CeeJay Solar
-            </a>
-          </motion.div>
         </motion.div>
       </div>
     </div>
