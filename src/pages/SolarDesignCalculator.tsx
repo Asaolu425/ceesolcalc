@@ -213,7 +213,7 @@ const SolarDesignCalculator = () => {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3 }}
-                className="bg-card rounded-2xl border border-border p-6 sm:p-8"
+                className="bg-card rounded-xl sm:rounded-2xl border border-border p-3 sm:p-6 md:p-8"
               >
                 {activeTab === "load" && (
                   <LoadSizing appliances={appliances} setAppliances={setAppliances} />
