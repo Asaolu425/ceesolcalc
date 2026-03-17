@@ -4,7 +4,7 @@ import { X, Send, Download, CheckCircle2, Loader2, User, Mail, Phone, MapPin, Fi
 import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, batteryStorageKwh, backupTime, solarSizeRequired, panelsRequired, solarDailyProduction } from "@/lib/solar-calculations";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { exportFullPDF } from "@/lib/pdf-export";
+import { exportFullPDF, capture3DCanvas } from "@/lib/pdf-export";
 
 interface Props {
   isOpen: boolean;
@@ -119,6 +119,7 @@ body { font-family: 'Segoe UI', Arial, sans-serif; color: #222; max-width: 700px
 
   const downloadPDF = async () => {
     try {
+      const threeDImageDataUrl = capture3DCanvas();
       await exportFullPDF({
         appliances,
         config,
@@ -126,6 +127,7 @@ body { font-family: 'Segoe UI', Arial, sans-serif; color: #222; max-width: 700px
         clientEmail: form.email,
         clientPhone: form.phone,
         location: form.cityState,
+        threeDImageDataUrl,
       });
       toast.success("PDF report downloaded!");
     } catch {
