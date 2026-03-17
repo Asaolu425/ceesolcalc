@@ -218,7 +218,7 @@ const Auth = () => {
                 </motion.h2>
               </AnimatePresence>
               <p className="text-sm text-muted-foreground mt-1">
-                {isLogin ? "Sign in to access the Ceesol Calculator" : "Join CeeJay Solar to get started"}
+                {isLogin ? "Sign in to access the CeeSol Calculator" : "Join CeeSol to get started"}
               </p>
             </motion.div>
 
