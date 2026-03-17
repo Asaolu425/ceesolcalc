@@ -67,7 +67,7 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
         <Canvas
           shadows
           camera={{ position: [8, 5, 8], fov: 38 }}
-          gl={{ antialias: true, alpha: false, toneMapping: 3 }}
+          gl={{ antialias: true, alpha: false, toneMapping: 3, preserveDrawingBuffer: true }}
           onCreated={({ gl }) => {
             gl.setClearColor("#0c1a2e");
             gl.toneMappingExposure = 1.3;
