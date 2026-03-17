@@ -247,36 +247,6 @@ export async function exportFullPDF(opts: PDFExportOptions): Promise<void> {
     y += 3;
   }
 
-  // Cost
-  y = pgBreak(doc, y, 70);
-  y = section(doc, y, "Cost Estimate (Naira)");
-  y = rowDot(doc, y, `Solar Panels (${numPanels} x ${config.panelWattage}W)`, naira(panelsCost));
-  y = rowDot(doc, y, `Inverter (${(invW / 1000).toFixed(1)} kW)`, naira(inverterCost));
-  y = rowDot(doc, y, `Batteries (${batUnits} x ${matchedBattery?.capacityAh || 200}Ah)`, naira(batteryCost));
-  y = rowDot(doc, y, "Accessories & Wiring (8%)", naira(accessCost));
-  y = rowDot(doc, y, "Installation (12%)", naira(installCost));
-  y += 1;
-
-  // Total bar
-  doc.setFillColor(...CG);
-  doc.roundedRect(M, y, CW, 11, 2, 2, "F");
-  doc.setTextColor(...WH);
-  doc.setFontSize(9);
-  doc.setFont("helvetica", "bold");
-  doc.text("TOTAL ESTIMATED COST", M + 5, y + 7.5);
-  doc.setFontSize(12);
-  doc.text(naira(totalCost), COL_VAL - 5, y + 7.5, { align: "right" });
-  y += 16;
-
-  // Savings
-  y = pgBreak(doc, y, 45);
-  y = section(doc, y, "Savings & ROI");
-  y = row(doc, y, "Monthly Generator Fuel Cost", naira(monthlyFuel));
-  y = row(doc, y, "Monthly Solar Savings", naira(monthlySav), true);
-  y = row(doc, y, "Annual Savings", naira(monthlySav * 12));
-  y = row(doc, y, "Payback Period", `${(roiMo / 12).toFixed(1)} years (${roiMo} months)`);
-  y = row(doc, y, "25-Year Net Savings", naira(monthlySav * 12 * 25 - totalCost));
-
   footer(doc, pg, totalPg);
 
   // ══════════════════════════════════════════════════════════════
