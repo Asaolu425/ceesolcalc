@@ -499,8 +499,8 @@ export async function exportFullPDF(opts: PDFExportOptions): Promise<void> {
 
   // ── Save ──
   const fn = clientName
-    ? `CeeJay-Solar-Report-${clientName.replace(/\s+/g, "-")}.pdf`
-    : `CeeJay-Solar-Report-${new Date().toISOString().slice(0, 10)}.pdf`;
+    ? `Solar-Design-Report-${clientName.replace(/\s+/g, "-")}.pdf`
+    : `Solar-Design-Report-${new Date().toISOString().slice(0, 10)}.pdf`;
   doc.save(fn);
 }
 
