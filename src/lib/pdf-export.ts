@@ -59,21 +59,20 @@ function getBatteryPrice(bat: typeof BATTERIES[0]): number {
 // ─── PDF Drawing Helpers ────────────────────────────────────────
 function header(d: jsPDF) {
   d.setFillColor(...CD);
-  d.rect(0, 0, PW, 28, "F");
+  d.rect(0, 0, PW, 22, "F");
   d.setFillColor(...CG);
-  d.rect(0, 28, PW, 1.2, "F");
+  d.rect(0, 22, PW, 1.2, "F");
 
   d.setTextColor(...WH);
-  d.setFontSize(14);
+  d.setFontSize(12);
   d.setFont("helvetica", "bold");
-  d.text("CEEJAY SOLAR", M, 12);
+  d.text("Solar System Design Report", M, 11);
   d.setFontSize(7.5);
   d.setFont("helvetica", "normal");
-  d.text("Professional Solar Design & Installation  |  Powered by Ceesol", M, 19);
-  d.text("asaoluemmanuel2k@gmail.com  |  +234 905 047 1379", M, 25);
+  d.text("Professional Solar Design & Installation", M, 18);
 
   d.setFontSize(7);
-  d.text(new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }), PW - M, 25, { align: "right" });
+  d.text(new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }), PW - M, 18, { align: "right" });
 }
 
 function footer(d: jsPDF, pg: number, total: number) {
