@@ -31,7 +31,6 @@ const SolarDesignCalculator = () => {
   const [config, setConfig] = useState<SystemConfig>(DEFAULT_CONFIG);
   const [threeDImageDataUrl, setThreeDImageDataUrl] = useState<string | null>(null);
   const { signOut } = useAuth();
-  const { signOut } = useAuth();
   const {
     projects,
     currentProjectId,
