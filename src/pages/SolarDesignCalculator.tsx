@@ -113,8 +113,8 @@ const SolarDesignCalculator = () => {
       <div className="pb-16">
         <div className="container mx-auto px-4 md:px-8">
           {/* Project selector bar */}
-          <div className="flex flex-wrap items-center gap-3 pt-6 pb-4">
-            <FolderOpen className="w-5 h-5 text-muted-foreground" />
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-4 sm:pt-6 pb-3 sm:pb-4">
+            <FolderOpen className="w-5 h-5 text-muted-foreground hidden sm:block" />
             {loading ? (
               <span className="text-sm text-muted-foreground flex items-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin" /> Loading projects…
@@ -124,7 +124,7 @@ const SolarDesignCalculator = () => {
                 <select
                   value={currentProjectId || ""}
                   onChange={(e) => handleSelectProject(e.target.value)}
-                  className="bg-secondary border border-border rounded-lg px-3 py-2 text-sm text-foreground min-w-[200px] focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="bg-secondary border border-border rounded-lg px-3 py-2 text-sm text-foreground w-full sm:w-auto sm:min-w-[200px] focus:outline-none focus:ring-2 focus:ring-primary/30"
                 >
                   <option value="" disabled>
                     {projects.length === 0 ? "No projects yet" : "Select a project…"}
