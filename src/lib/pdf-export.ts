@@ -183,26 +183,6 @@ export async function exportFullPDF(opts: PDFExportOptions): Promise<void> {
   const bHrs = Math.floor(backupH);
   const bMin = Math.round((backupH % 1) * 60);
 
-  // ── Prices ──
-  const matchedPanel = SOLAR_PANELS.find(p => p.watts === config.panelWattage) || SOLAR_PANELS[4];
-  const matchedInverter = INVERTERS.find(i => i.ratedKva >= invKva / 1000) || INVERTERS[5];
-  const matchedBattery = BATTERIES.find(b => b.capacityAh >= 100) || BATTERIES[5];
-
-  const panelUP = getPanelPrice(config.panelWattage, matchedPanel?.tier || "Mid-Range");
-  const panelsCost = panelUP * numPanels;
-  const inverterCost = getInverterPrice(invKva / 1000, matchedInverter?.tier || "Mid-Range");
-  const batUnits = Math.max(1, Math.ceil(batAh / (matchedBattery?.capacityAh || 200)));
-  const batUP = getBatteryPrice(matchedBattery);
-  const batteryCost = batUP * batUnits;
-  const accessCost = Math.round((panelsCost + inverterCost + batteryCost) * 0.08);
-  const installCost = Math.round((panelsCost + inverterCost + batteryCost) * 0.12);
-  const totalCost = panelsCost + inverterCost + batteryCost + accessCost + installCost;
-
-  const monthlyKwh = dailyKwh * 30;
-  const monthlyFuel = Math.round(monthlyKwh * 0.4 * 1200);
-  const monthlySav = monthlyFuel;
-  const roiMo = monthlySav > 0 ? Math.ceil(totalCost / monthlySav) : 0;
-
   const recs = autoMatchSystem(load, daily, config.backupHours, config.peakSunHours);
   const rec = recs.find(r => r.tier === "Mid-Range") || recs[0];
 
