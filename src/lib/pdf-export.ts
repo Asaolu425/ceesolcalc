@@ -1,7 +1,7 @@
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, batteryStorageKwh, backupTime, solarSizeRequired, panelsRequired, solarDailyProduction, solarRechargeTime } from "@/lib/solar-calculations";
-import { SOLAR_PANELS, INVERTERS, BATTERIES, autoMatchSystem } from "@/lib/solar-equipment";
+import { SOLAR_PANELS, INVERTERS, autoMatchSystem } from "@/lib/solar-equipment";
 import type { PlacedComponent } from "@/components/calculator/VisualDesigner";
 
 // ─── Types ──────────────────────────────────────────────────────
