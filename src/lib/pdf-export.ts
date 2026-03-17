@@ -39,22 +39,6 @@ const COL_VAL = PW - M; // right edge for values
 const fmt = (n: number) => n.toLocaleString("en-NG");
 const naira = (n: number) => `₦${fmt(n)}`;
 
-// ─── Real Price Lookups ─────────────────────────────────────────
-function getPanelPrice(watts: number, tier: string): number {
-  const m = SOLAR_PANELS.find(p => p.tier === tier && p.watts === watts);
-  if (m) return m.priceNaira;
-  const tp = SOLAR_PANELS.filter(p => p.tier === tier);
-  return tp.length ? tp[0].priceNaira : 140_000;
-}
-function getInverterPrice(kva: number, tier: string): number {
-  const m = INVERTERS.find(i => i.tier === tier && i.ratedKva >= kva);
-  if (m) return m.priceNaira;
-  const ti = INVERTERS.filter(i => i.tier === tier).sort((a, b) => b.ratedKva - a.ratedKva);
-  return ti.length ? ti[0].priceNaira : 530_000;
-}
-function getBatteryPrice(bat: typeof BATTERIES[0]): number {
-  return bat.priceNaira;
-}
 
 // ─── PDF Drawing Helpers ────────────────────────────────────────
 function header(d: jsPDF) {
