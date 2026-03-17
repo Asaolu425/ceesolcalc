@@ -1,7 +1,7 @@
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, batteryStorageKwh, backupTime, solarSizeRequired, panelsRequired, solarDailyProduction, solarRechargeTime } from "@/lib/solar-calculations";
-import { SOLAR_PANELS, INVERTERS, BATTERIES, autoMatchSystem } from "@/lib/solar-equipment";
+import { SOLAR_PANELS, INVERTERS, autoMatchSystem } from "@/lib/solar-equipment";
 import type { PlacedComponent } from "@/components/calculator/VisualDesigner";
 
 // ─── Types ──────────────────────────────────────────────────────
@@ -39,22 +39,6 @@ const COL_VAL = PW - M; // right edge for values
 const fmt = (n: number) => n.toLocaleString("en-NG");
 const naira = (n: number) => `₦${fmt(n)}`;
 
-// ─── Real Price Lookups ─────────────────────────────────────────
-function getPanelPrice(watts: number, tier: string): number {
-  const m = SOLAR_PANELS.find(p => p.tier === tier && p.watts === watts);
-  if (m) return m.priceNaira;
-  const tp = SOLAR_PANELS.filter(p => p.tier === tier);
-  return tp.length ? tp[0].priceNaira : 140_000;
-}
-function getInverterPrice(kva: number, tier: string): number {
-  const m = INVERTERS.find(i => i.tier === tier && i.ratedKva >= kva);
-  if (m) return m.priceNaira;
-  const ti = INVERTERS.filter(i => i.tier === tier).sort((a, b) => b.ratedKva - a.ratedKva);
-  return ti.length ? ti[0].priceNaira : 530_000;
-}
-function getBatteryPrice(bat: typeof BATTERIES[0]): number {
-  return bat.priceNaira;
-}
 
 // ─── PDF Drawing Helpers ────────────────────────────────────────
 function header(d: jsPDF) {
@@ -183,26 +167,6 @@ export async function exportFullPDF(opts: PDFExportOptions): Promise<void> {
   const bHrs = Math.floor(backupH);
   const bMin = Math.round((backupH % 1) * 60);
 
-  // ── Prices ──
-  const matchedPanel = SOLAR_PANELS.find(p => p.watts === config.panelWattage) || SOLAR_PANELS[4];
-  const matchedInverter = INVERTERS.find(i => i.ratedKva >= invKva / 1000) || INVERTERS[5];
-  const matchedBattery = BATTERIES.find(b => b.capacityAh >= 100) || BATTERIES[5];
-
-  const panelUP = getPanelPrice(config.panelWattage, matchedPanel?.tier || "Mid-Range");
-  const panelsCost = panelUP * numPanels;
-  const inverterCost = getInverterPrice(invKva / 1000, matchedInverter?.tier || "Mid-Range");
-  const batUnits = Math.max(1, Math.ceil(batAh / (matchedBattery?.capacityAh || 200)));
-  const batUP = getBatteryPrice(matchedBattery);
-  const batteryCost = batUP * batUnits;
-  const accessCost = Math.round((panelsCost + inverterCost + batteryCost) * 0.08);
-  const installCost = Math.round((panelsCost + inverterCost + batteryCost) * 0.12);
-  const totalCost = panelsCost + inverterCost + batteryCost + accessCost + installCost;
-
-  const monthlyKwh = dailyKwh * 30;
-  const monthlyFuel = Math.round(monthlyKwh * 0.4 * 1200);
-  const monthlySav = monthlyFuel;
-  const roiMo = monthlySav > 0 ? Math.ceil(totalCost / monthlySav) : 0;
-
   const recs = autoMatchSystem(load, daily, config.backupHours, config.peakSunHours);
   const rec = recs.find(r => r.tier === "Mid-Range") || recs[0];
 
@@ -266,36 +230,6 @@ export async function exportFullPDF(opts: PDFExportOptions): Promise<void> {
     y = row(doc, y, "Battery Count", `${rec.batteryCount} units = ${rec.totalStorageKwh} kWh`);
     y += 3;
   }
-
-  // Cost
-  y = pgBreak(doc, y, 70);
-  y = section(doc, y, "Cost Estimate (Naira)");
-  y = rowDot(doc, y, `Solar Panels (${numPanels} x ${config.panelWattage}W)`, naira(panelsCost));
-  y = rowDot(doc, y, `Inverter (${(invW / 1000).toFixed(1)} kW)`, naira(inverterCost));
-  y = rowDot(doc, y, `Batteries (${batUnits} x ${matchedBattery?.capacityAh || 200}Ah)`, naira(batteryCost));
-  y = rowDot(doc, y, "Accessories & Wiring (8%)", naira(accessCost));
-  y = rowDot(doc, y, "Installation (12%)", naira(installCost));
-  y += 1;
-
-  // Total bar
-  doc.setFillColor(...CG);
-  doc.roundedRect(M, y, CW, 11, 2, 2, "F");
-  doc.setTextColor(...WH);
-  doc.setFontSize(9);
-  doc.setFont("helvetica", "bold");
-  doc.text("TOTAL ESTIMATED COST", M + 5, y + 7.5);
-  doc.setFontSize(12);
-  doc.text(naira(totalCost), COL_VAL - 5, y + 7.5, { align: "right" });
-  y += 16;
-
-  // Savings
-  y = pgBreak(doc, y, 45);
-  y = section(doc, y, "Savings & ROI");
-  y = row(doc, y, "Monthly Generator Fuel Cost", naira(monthlyFuel));
-  y = row(doc, y, "Monthly Solar Savings", naira(monthlySav), true);
-  y = row(doc, y, "Annual Savings", naira(monthlySav * 12));
-  y = row(doc, y, "Payback Period", `${(roiMo / 12).toFixed(1)} years (${roiMo} months)`);
-  y = row(doc, y, "25-Year Net Savings", naira(monthlySav * 12 * 25 - totalCost));
 
   footer(doc, pg, totalPg);
 
