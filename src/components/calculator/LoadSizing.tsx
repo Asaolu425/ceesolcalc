@@ -114,28 +114,28 @@ const LoadSizing = ({ appliances, setAppliances }: Props) => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h3 className="font-display text-xl font-semibold text-foreground flex items-center gap-2">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <h3 className="font-display text-lg sm:text-xl font-semibold text-foreground flex items-center gap-2">
           <Zap className="w-5 h-5 text-primary" /> Appliance Load Sizing
         </h3>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <button
             onClick={() => { setShowLibrary(!showLibrary); setShowPresets(false); }}
-            className="flex items-center gap-1.5 text-sm font-medium text-accent hover:text-accent/80 transition-colors px-3 py-1.5 border border-accent/20 rounded-lg"
+            className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-accent hover:text-accent/80 transition-colors px-2.5 sm:px-3 py-1.5 border border-accent/20 rounded-lg"
           >
-            <BookOpen className="w-4 h-4" /> Appliance Library
+            <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Library
           </button>
           <button
             onClick={() => { setShowPresets(!showPresets); setShowLibrary(false); }}
-            className="flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary/80 transition-colors px-3 py-1.5 border border-primary/20 rounded-lg"
+            className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-primary hover:text-primary/80 transition-colors px-2.5 sm:px-3 py-1.5 border border-primary/20 rounded-lg"
           >
-            <BookOpen className="w-4 h-4" /> Quick Add
+            <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Quick Add
           </button>
           <button
             onClick={addAppliance}
-            className="flex items-center gap-1.5 bg-gradient-solar text-primary-foreground text-sm font-medium px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity"
+            className="flex items-center gap-1.5 bg-gradient-solar text-primary-foreground text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity"
           >
-            <Plus className="w-4 h-4" /> Manual
+            <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Manual
           </button>
         </div>
       </div>
