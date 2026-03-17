@@ -163,7 +163,7 @@ const SolarDesignCalculator = () => {
                 transition={{ duration: 0.5 }}
                 className="text-center mb-8"
               >
-                <h1 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground mt-2 mb-2">
+                <h1 className="font-display text-xl sm:text-2xl lg:text-4xl font-bold text-foreground mt-2 mb-2">
                   {projects.find((p) => p.id === currentProjectId)?.name || "Solar Design"}
                 </h1>
                 <p className="text-muted-foreground text-sm">

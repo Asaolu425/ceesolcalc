@@ -220,7 +220,7 @@ const Dashboard = ({ appliances, config }: Props) => {
           <div className="bg-card rounded-[11px] p-5 text-center">
             <Clock className="w-8 h-8 text-primary mx-auto mb-2" />
             <p className="text-xs text-muted-foreground uppercase tracking-wider">Estimated Backup Time</p>
-            <p className="font-display text-3xl font-bold text-foreground mt-1">
+            <p className="font-display text-xl sm:text-3xl font-bold text-foreground mt-1">
               {backupHours} hours {backupMinutes} minutes
             </p>
             <p className="text-xs text-muted-foreground mt-1">

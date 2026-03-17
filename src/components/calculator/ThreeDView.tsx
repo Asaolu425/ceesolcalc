@@ -157,12 +157,12 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
           </Suspense>
         </Canvas>
       </div>
-      <div className="flex flex-wrap gap-3 text-[10px] text-muted-foreground">
-        <span className="flex items-center gap-1"><span className="w-3 h-1 rounded bg-red-500 inline-block" /> DC (Solar → Breaker → Inverter)</span>
-        <span className="flex items-center gap-1"><span className="w-3 h-1 rounded bg-orange-500 inline-block" /> DC (Inverter → Battery)</span>
-        <span className="flex items-center gap-1"><span className="w-3 h-1 rounded bg-blue-500 inline-block" /> AC (Inverter → DB)</span>
-        <span className="flex items-center gap-1"><span className="w-3 h-1 rounded bg-green-500 inline-block" /> Earth</span>
-        <span className="ml-auto">🖱️ Drag: Orbit · Scroll: Zoom · Right-drag: Pan</span>
+      <div className="flex flex-wrap gap-2 sm:gap-3 text-[9px] sm:text-[10px] text-muted-foreground">
+        <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 sm:w-3 sm:h-1 rounded bg-red-500 inline-block" /> DC (Solar→Inverter)</span>
+        <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 sm:w-3 sm:h-1 rounded bg-orange-500 inline-block" /> DC (Inv→Battery)</span>
+        <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 sm:w-3 sm:h-1 rounded bg-blue-500 inline-block" /> AC (Inv→DB)</span>
+        <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 sm:w-3 sm:h-1 rounded bg-green-500 inline-block" /> Earth</span>
+        <span className="hidden sm:inline ml-auto">🖱️ Drag: Orbit · Scroll: Zoom · Right-drag: Pan</span>
       </div>
     </div>
   );

@@ -88,8 +88,8 @@ const CableAndROI = ({ config, setConfig, dailyEnergyKwh }: Props) => {
           <NumberField label="System Cost" value={config.systemCost} min={0} max={50000000} step={10000} unit="₦" onChange={(v) => setConfig({ ...config, systemCost: v })} />
           <NumberField label="Generator Fuel Cost" value={config.electricityCostPerKwh} min={1} max={2000} step={10} unit="₦/kWh" onChange={(v) => setConfig({ ...config, electricityCostPerKwh: v })} />
         </div>
-        <div className="bg-card border border-border rounded-xl p-6">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+        <div className="bg-card border border-border rounded-xl p-4 sm:p-6">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 text-center">
             <div>
               <p className="text-xs text-muted-foreground mb-1">Monthly Savings</p>
               <p className="font-display text-xl font-bold text-accent">{naira(Math.round(monthlySavings))}</p>
