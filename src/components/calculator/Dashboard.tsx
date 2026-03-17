@@ -7,7 +7,7 @@ import html2canvas from "html2canvas";
 import { useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import QuoteForm from "./QuoteForm";
-import { exportFullPDF } from "@/lib/pdf-export";
+import { exportFullPDF, capture3DCanvas } from "@/lib/pdf-export";
 
 interface Props {
   appliances: Appliance[];
