@@ -144,7 +144,7 @@ const Auth = () => {
             <div className="flex items-center gap-3 mb-6">
               <img src={logo} alt="CeeJay Solar" className="h-12 w-12 object-contain" />
               <span className="font-display text-2xl font-bold text-foreground">
-                CeeJay <span className="text-gradient-solar">Solar</span>
+                Cee<span className="text-gradient-solar">Sol</span>
               </span>
             </div>
             <h2 className="font-display text-3xl xl:text-4xl font-bold text-foreground leading-tight mb-4">
