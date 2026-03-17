@@ -351,11 +351,6 @@ const Auth = () => {
           </motion.div>
 
           {/* Back link */}
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="text-center mt-6">
-            <a href="/" className="text-sm text-muted-foreground hover:text-primary transition-colors">
-              ← Back to CeeJay Solar
-            </a>
-          </motion.div>
         </motion.div>
       </div>
     </div>
