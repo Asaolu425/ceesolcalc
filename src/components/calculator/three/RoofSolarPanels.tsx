@@ -15,17 +15,28 @@ const RoofSolarPanels = ({ widthM, depthM, wallHeight, roofPitch, panelCount, pa
   const roofHalfW = widthM / 2;
   const roofSlantLength = roofHalfW / Math.cos(roofAngle);
 
-  // Panel dimensions (standard ~1m x 1.7m scaled down for visual)
-  const panelW = 0.9;  // along slope
-  const panelD = 1.4;  // along depth (z)
-  const gap = 0.08;
-
-  // Calculate grid layout on left roof slope
-  const usableSlant = roofSlantLength - 0.4; // margin from edges
+  // Available roof area
+  const usableSlant = roofSlantLength - 0.4;
   const usableDepth = depthM - 0.6;
+  const gap = 0.06;
 
-  const cols = Math.min(Math.floor(usableDepth / (panelD + gap)), 3);
-  const rows = Math.min(Math.floor(usableSlant / (panelW + gap)), 4);
+  // Dynamically size panels to fit the requested count on the roof
+  // Try different grid layouts and pick the best fit
+  let bestRows = 1, bestCols = 1;
+  for (let r = 1; r <= panelCount; r++) {
+    const c = Math.ceil(panelCount / r);
+    const pw = (usableSlant - (r - 1) * gap) / r;
+    const pd = (usableDepth - (c - 1) * gap) / c;
+    if (pw >= 0.3 && pd >= 0.4 && pw / pd < 1.5 && pw / pd > 0.3) {
+      bestRows = r;
+      bestCols = c;
+    }
+  }
+
+  const panelW = Math.min(0.9, (usableSlant - (bestRows - 1) * gap) / bestRows);
+  const panelD = Math.min(1.4, (usableDepth - (bestCols - 1) * gap) / bestCols);
+  const rows = bestRows;
+  const cols = bestCols;
   const actualCount = Math.min(panelCount, rows * cols);
 
   const panels: { row: number; col: number }[] = [];
