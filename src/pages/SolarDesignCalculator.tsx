@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Zap, Settings, Cable, LayoutDashboard, Package, PenTool, LogOut, Plus, Trash2, Save, FolderOpen, Loader2 } from "lucide-react";
 import { Appliance, SystemConfig, DEFAULT_CONFIG, totalDailyEnergy } from "@/lib/solar-calculations";
+import { capture3DCanvas } from "@/lib/pdf-export";
 import LoadSizing from "@/components/calculator/LoadSizing";
 import SystemSizing from "@/components/calculator/SystemSizing";
 import CableAndROI from "@/components/calculator/CableAndROI";
