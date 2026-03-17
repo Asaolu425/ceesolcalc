@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, batteryStorageKwh, backupTime, solarSizeRequired, panelsRequired, solarDailyProduction, solarRechargeTime, getSystemWarnings, generateHourlyConsumption, generateMonthlyConsumption } from "@/lib/solar-calculations";
-import { SOLAR_PANELS, INVERTERS, BATTERIES } from "@/lib/solar-equipment";
+import { SOLAR_PANELS, INVERTERS, BATTERIES, autoMatchSystem } from "@/lib/solar-equipment";
 import { AlertTriangle, AlertCircle, CheckCircle2, Cpu, Battery, Sun, Zap, Download, FileText, Fuel, TrendingUp, Clock, FileDown } from "lucide-react";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, AreaChart, Area, CartesianGrid } from "recharts";
 import html2canvas from "html2canvas";
@@ -77,16 +77,20 @@ const Dashboard = ({ appliances, config, threeDImageDataUrl }: Props) => {
   const backupHours = Math.floor(backupH);
   const backupMinutes = Math.round((backupH % 1) * 60);
 
-  // ─── Cost Estimator ───────────────────────────────────────
-  const matchedPanel = SOLAR_PANELS.find(p => p.watts === config.panelWattage) || SOLAR_PANELS[4];
-  const matchedInverter = INVERTERS.find(i => i.ratedKva >= invKva / 1000) || INVERTERS[5];
-  const matchedBattery = BATTERIES.find(b => b.capacityAh >= 100) || BATTERIES[5];
+  // ─── Cost Estimator (uses same autoMatchSystem as Equipment tab) ───
+  const recommendations = autoMatchSystem(load, daily, config.backupHours, config.peakSunHours);
+  // Pick the mid-range recommendation, fallback to first available
+  const bestRec = recommendations.find(r => r.tier === "Mid-Range") || recommendations[0];
 
-  const panelUnitPrice = estimatePanelPrice(config.panelWattage, matchedPanel?.tier || "Mid-Range");
+  const matchedPanel = bestRec?.panel || SOLAR_PANELS.find(p => p.watts === config.panelWattage) || SOLAR_PANELS[4];
+  const matchedInverter = bestRec?.inverter || INVERTERS[5];
+  const matchedBattery = bestRec?.battery || BATTERIES[5];
+
+  const panelUnitPrice = matchedPanel.priceNaira;
   const panelsCost = panelUnitPrice * numPanels;
-  const inverterCost = estimateInverterPrice(invKva / 1000, matchedInverter?.tier || "Mid-Range");
-  const batteryUnits = Math.max(1, Math.ceil(batAh / (matchedBattery?.capacityAh || 200)));
-  const batteryUnitPrice = estimateBatteryPrice(matchedBattery);
+  const inverterCost = matchedInverter.priceNaira;
+  const batteryUnits = bestRec?.batteryCount || Math.max(1, Math.ceil(batAh / (matchedBattery.capacityAh || 200)));
+  const batteryUnitPrice = matchedBattery.priceNaira;
   const batteryCost = batteryUnitPrice * batteryUnits;
   const accessoriesCost = Math.round((panelsCost + inverterCost + batteryCost) * 0.08);
   const installationCost = Math.round((panelsCost + inverterCost + batteryCost) * 0.12);
