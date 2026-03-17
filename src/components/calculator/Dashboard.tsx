@@ -216,17 +216,29 @@ const Dashboard = ({ appliances, config }: Props) => {
           ))}
         </div>
 
-        {/* Battery Backup Highlight */}
+        {/* Battery Charge Time Highlight */}
         <div className="bg-gradient-solar rounded-xl p-[1px]">
-          <div className="bg-card rounded-[11px] p-5 text-center">
-            <Clock className="w-8 h-8 text-primary mx-auto mb-2" />
-            <p className="text-xs text-muted-foreground uppercase tracking-wider">Estimated Backup Time</p>
-            <p className="font-display text-xl sm:text-3xl font-bold text-foreground mt-1">
-              {backupHours} hours {backupMinutes} minutes
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              Based on {batAh}Ah ({config.voltage}V {config.batteryType}) battery at {load}W load
-            </p>
+          <div className="bg-card rounded-[11px] p-5 grid sm:grid-cols-2 gap-4 text-center">
+            <div>
+              <Clock className="w-8 h-8 text-primary mx-auto mb-2" />
+              <p className="text-xs text-muted-foreground uppercase tracking-wider">Estimated Backup Time</p>
+              <p className="font-display text-xl sm:text-3xl font-bold text-foreground mt-1">
+                {backupHours} hours {backupMinutes} minutes
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {batAh}Ah ({config.voltage}V {config.batteryType}) at {load}W load
+              </p>
+            </div>
+            <div>
+              <Sun className="w-8 h-8 text-accent mx-auto mb-2" />
+              <p className="text-xs text-muted-foreground uppercase tracking-wider">Solar Recharge Time</p>
+              <p className="font-display text-xl sm:text-3xl font-bold text-accent mt-1">
+                {rechargeH} hours
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {actualSolarW.toLocaleString()}W array charging {batAh}Ah battery
+              </p>
+            </div>
           </div>
         </div>
 
