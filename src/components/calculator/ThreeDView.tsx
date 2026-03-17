@@ -63,7 +63,7 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
           ? `Calculated: ${finalPanelCount} panels (${(solarW / 1000).toFixed(1)}kW) · ${finalBatteryCount} batteries (${batAh}Ah) · ${(inverterW / 1000).toFixed(1)}kW inverter`
           : "Add appliances in Load Sizing to see a system tailored to your needs"}
       </p>
-      <div className="bg-secondary/20 border border-border rounded-xl overflow-hidden" style={{ height: "600px" }}>
+      <div className="bg-secondary/20 border border-border rounded-xl overflow-hidden h-[350px] sm:h-[450px] md:h-[600px]">
         <Canvas
           shadows
           camera={{ position: [8, 5, 8], fov: 38 }}
