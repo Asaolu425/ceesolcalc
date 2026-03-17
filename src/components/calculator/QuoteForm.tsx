@@ -52,7 +52,7 @@ body { font-family: 'Segoe UI', Arial, sans-serif; color: #222; max-width: 700px
 </style></head>
 <body>
 <div class="header">
-  <h1>Ceejay Solar – Solar System Recommendation Report</h1>
+  <h1>Solar System Recommendation Report</h1>
   <p>Professional Solar Design & Installation</p>
 </div>
 
