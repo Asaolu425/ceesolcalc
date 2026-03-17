@@ -57,7 +57,7 @@ const CableAndROI = ({ config, setConfig, dailyEnergyKwh }: Props) => {
             onChange={(v) => setConfig({ ...config, cableVoltage: Number(v) as SystemVoltage })} />
         </div>
         <div className="bg-card border border-border rounded-xl p-6">
-          <div className="grid grid-cols-3 gap-6 text-center">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 text-center">
             <div>
               <p className="text-xs text-muted-foreground mb-1">Recommended Size</p>
               <p className="font-display text-2xl font-bold text-foreground">{cable.mm2} mm²</p>
