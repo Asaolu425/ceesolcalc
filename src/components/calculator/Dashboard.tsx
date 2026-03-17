@@ -242,7 +242,120 @@ const Dashboard = ({ appliances, config }: Props) => {
           </div>
         </div>
 
-        {/* System recommendation */}
+        {/* ─── Solar Charging Timeline ──────────────────────── */}
+        <div>
+          <h5 className="font-display font-semibold text-foreground mb-3 flex items-center gap-2">
+            🔋 Battery Charging Timeline
+          </h5>
+          <p className="text-xs text-muted-foreground mb-4">
+            Shows how solar panels charge your battery throughout the day while powering your load
+          </p>
+          <div className="bg-secondary/20 border border-border rounded-xl p-3 sm:p-5">
+            {/* Timeline visualization */}
+            {(() => {
+              // Simulate battery SOC throughout the day
+              const hours = Array.from({ length: 24 }, (_, i) => i);
+              const chargePowerW = actualSolarW;
+              const loadW = load;
+              const totalBatWh = batAh * config.voltage * (config.batteryType === "lithium" ? 0.9 : 0.5);
+              
+              // Start at 30% SOC at midnight
+              let soc = 30;
+              const socData = hours.map(h => {
+                let solarFactor = 0;
+                if (h >= 6 && h <= 18) solarFactor = Math.sin(((h - 6) / 12) * Math.PI);
+                const solarW = chargePowerW * solarFactor;
+                const netW = solarW - loadW;
+                const deltaWh = netW; // per hour
+                const deltaSoc = (deltaWh / totalBatWh) * 100;
+                soc = Math.max(0, Math.min(100, soc + deltaSoc));
+                const isCharging = netW > 0;
+                const isSolarActive = solarFactor > 0;
+                return { hour: h, soc: Math.round(soc), isCharging, isSolarActive, solarW: Math.round(solarW), netW: Math.round(netW) };
+              });
+
+              const chargeStartHour = socData.find(d => d.isCharging)?.hour ?? 0;
+              const chargeEndHour = [...socData].reverse().find(d => d.isCharging)?.hour ?? 0;
+              const peakSoc = Math.max(...socData.map(d => d.soc));
+              const minSoc = Math.min(...socData.map(d => d.soc));
+
+              return (
+                <div className="space-y-4">
+                  {/* SOC bar chart */}
+                  <div className="flex items-end gap-[2px] sm:gap-1 h-32 sm:h-40">
+                    {socData.map((d) => (
+                      <div key={d.hour} className="flex-1 flex flex-col items-center gap-1 h-full justify-end">
+                        <span className="text-[7px] sm:text-[9px] text-muted-foreground font-medium hidden sm:block">
+                          {d.soc}%
+                        </span>
+                        <div
+                          className="w-full rounded-t-sm transition-all relative group"
+                          style={{
+                            height: `${d.soc}%`,
+                            background: d.isCharging
+                              ? `linear-gradient(180deg, hsl(142, 72%, 50%), hsl(142, 72%, 30%))`
+                              : d.isSolarActive
+                              ? `linear-gradient(180deg, hsl(45, 90%, 50%), hsl(45, 70%, 35%))`
+                              : `linear-gradient(180deg, hsl(200, 50%, 40%), hsl(200, 50%, 25%))`,
+                          }}
+                        >
+                          {/* Tooltip on hover */}
+                          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 bg-card border border-border rounded-lg px-2 py-1 text-[9px] whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 shadow-lg">
+                            <p className="font-semibold text-foreground">{d.hour}:00</p>
+                            <p className="text-muted-foreground">SOC: {d.soc}%</p>
+                            <p className="text-muted-foreground">Solar: {d.solarW}W</p>
+                            <p className={d.netW >= 0 ? "text-primary" : "text-destructive"}>
+                              Net: {d.netW >= 0 ? "+" : ""}{d.netW}W
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-[7px] sm:text-[9px] text-muted-foreground">
+                          {d.hour % 3 === 0 ? `${d.hour}h` : ""}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Legend and stats */}
+                  <div className="flex flex-wrap gap-3 sm:gap-4 text-[10px] sm:text-xs justify-center">
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-3 h-2 rounded-sm inline-block" style={{ background: "hsl(142, 72%, 40%)" }} />
+                      Charging (surplus)
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-3 h-2 rounded-sm inline-block" style={{ background: "hsl(45, 80%, 43%)" }} />
+                      Solar active (deficit)
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-3 h-2 rounded-sm inline-block" style={{ background: "hsl(200, 50%, 33%)" }} />
+                      Battery only (night)
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+                    <div className="bg-card border border-border rounded-lg p-2.5 text-center">
+                      <p className="text-[9px] text-muted-foreground uppercase tracking-wider">Charging Window</p>
+                      <p className="font-display text-sm font-bold text-primary">{chargeStartHour}:00 – {chargeEndHour}:00</p>
+                    </div>
+                    <div className="bg-card border border-border rounded-lg p-2.5 text-center">
+                      <p className="text-[9px] text-muted-foreground uppercase tracking-wider">Peak SOC</p>
+                      <p className="font-display text-sm font-bold text-accent">{peakSoc}%</p>
+                    </div>
+                    <div className="bg-card border border-border rounded-lg p-2.5 text-center">
+                      <p className="text-[9px] text-muted-foreground uppercase tracking-wider">Min SOC</p>
+                      <p className="font-display text-sm font-bold text-foreground">{minSoc}%</p>
+                    </div>
+                    <div className="bg-card border border-border rounded-lg p-2.5 text-center">
+                      <p className="text-[9px] text-muted-foreground uppercase tracking-wider">Full Recharge</p>
+                      <p className="font-display text-sm font-bold text-primary">{rechargeH} hrs</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+
         <div className="bg-secondary/30 border border-border rounded-xl p-5">
           <h5 className="font-display font-semibold text-foreground mb-3">Recommended System</h5>
           <div className="grid sm:grid-cols-2 gap-2 text-sm">
