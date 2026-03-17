@@ -12,6 +12,7 @@ import { exportFullPDF, capture3DCanvas } from "@/lib/pdf-export";
 interface Props {
   appliances: Appliance[];
   config: SystemConfig;
+  threeDImageDataUrl?: string | null;
 }
 
 const CHART_COLORS = [
@@ -51,7 +52,7 @@ function estimateBatteryPrice(bat: typeof BATTERIES[0]): number {
 // Format Naira
 const naira = (n: number) => `₦${n.toLocaleString()}`;
 
-const Dashboard = ({ appliances, config }: Props) => {
+const Dashboard = ({ appliances, config, threeDImageDataUrl }: Props) => {
   const dashRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const [showQuote, setShowQuote] = useState(false);
@@ -133,8 +134,9 @@ const Dashboard = ({ appliances, config }: Props) => {
   const handlePDFExport = async () => {
     try {
       toast({ title: "Generating PDF...", description: "Please wait." });
-      const threeDImageDataUrl = capture3DCanvas();
-      await exportFullPDF({ appliances, config, threeDImageDataUrl });
+      // Try live capture first, fall back to stored snapshot
+      const liveCapture = capture3DCanvas();
+      await exportFullPDF({ appliances, config, threeDImageDataUrl: liveCapture || threeDImageDataUrl });
       toast({ title: "PDF Downloaded!", description: "Your solar report has been saved." });
     } catch {
       toast({ title: "PDF export failed", variant: "destructive" });
@@ -490,7 +492,7 @@ const Dashboard = ({ appliances, config }: Props) => {
         <p className="text-xs text-muted-foreground mt-2">Receive a professional solar system report via email</p>
       </div>
 
-      <QuoteForm isOpen={showQuote} onClose={() => setShowQuote(false)} appliances={appliances} config={config} />
+      <QuoteForm isOpen={showQuote} onClose={() => setShowQuote(false)} appliances={appliances} config={config} threeDImageDataUrl={threeDImageDataUrl} />
     </div>
   );
 };

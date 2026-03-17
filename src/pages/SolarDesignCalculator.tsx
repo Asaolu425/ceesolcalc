@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Zap, Settings, Cable, LayoutDashboard, Package, PenTool, LogOut, Plus, Trash2, Save, FolderOpen, Loader2 } from "lucide-react";
 import { Appliance, SystemConfig, DEFAULT_CONFIG, totalDailyEnergy } from "@/lib/solar-calculations";
+import { capture3DCanvas } from "@/lib/pdf-export";
 import LoadSizing from "@/components/calculator/LoadSizing";
 import SystemSizing from "@/components/calculator/SystemSizing";
 import CableAndROI from "@/components/calculator/CableAndROI";
@@ -28,6 +29,7 @@ const SolarDesignCalculator = () => {
   const [activeTab, setActiveTab] = useState<TabId>("load");
   const [appliances, setAppliances] = useState<Appliance[]>([]);
   const [config, setConfig] = useState<SystemConfig>(DEFAULT_CONFIG);
+  const [threeDImageDataUrl, setThreeDImageDataUrl] = useState<string | null>(null);
   const { signOut } = useAuth();
   const {
     projects,
@@ -56,6 +58,15 @@ const SolarDesignCalculator = () => {
     if (!currentProjectId) return;
     saveProject(currentProjectId, appliances, config);
   }, [appliances, config, currentProjectId, saveProject]);
+
+  // Capture 3D canvas when leaving designer tab
+  const handleTabChange = useCallback((newTab: TabId) => {
+    if (activeTab === "designer") {
+      const captured = capture3DCanvas();
+      if (captured) setThreeDImageDataUrl(captured);
+    }
+    setActiveTab(newTab);
+  }, [activeTab]);
 
   const handleNewProject = async () => {
     const name = prompt("Project name:", "New Project");
@@ -179,7 +190,7 @@ const SolarDesignCalculator = () => {
                 {tabs.map((tab) => (
                   <button
                     key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => handleTabChange(tab.id)}
                     className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
                       activeTab === tab.id
                         ? "bg-gradient-solar text-primary-foreground shadow-md"
@@ -231,7 +242,7 @@ const SolarDesignCalculator = () => {
                   <CableAndROI config={config} setConfig={setConfig} dailyEnergyKwh={dailyKwh} />
                 )}
                 {activeTab === "dashboard" && (
-                  <Dashboard appliances={appliances} config={config} />
+                  <Dashboard appliances={appliances} config={config} threeDImageDataUrl={threeDImageDataUrl} />
                 )}
               </motion.div>
             </>

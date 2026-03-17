@@ -11,9 +11,10 @@ interface Props {
   onClose: () => void;
   appliances: Appliance[];
   config: SystemConfig;
+  threeDImageDataUrl?: string | null;
 }
 
-const QuoteForm = ({ isOpen, onClose, appliances, config }: Props) => {
+const QuoteForm = ({ isOpen, onClose, appliances, config, threeDImageDataUrl: storedThreeDImage }: Props) => {
   const [form, setForm] = useState({ fullName: "", email: "", phone: "", cityState: "" });
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -119,7 +120,7 @@ body { font-family: 'Segoe UI', Arial, sans-serif; color: #222; max-width: 700px
 
   const downloadPDF = async () => {
     try {
-      const threeDImageDataUrl = capture3DCanvas();
+      const liveCapture = capture3DCanvas();
       await exportFullPDF({
         appliances,
         config,
@@ -127,7 +128,7 @@ body { font-family: 'Segoe UI', Arial, sans-serif; color: #222; max-width: 700px
         clientEmail: form.email,
         clientPhone: form.phone,
         location: form.cityState,
-        threeDImageDataUrl,
+        threeDImageDataUrl: liveCapture || storedThreeDImage,
       });
       toast.success("PDF report downloaded!");
     } catch {
