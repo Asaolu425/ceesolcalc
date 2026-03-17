@@ -482,7 +482,7 @@ export async function exportFullPDF(opts: PDFExportOptions): Promise<void> {
         doc.addPage();
         pg++;
         header(doc);
-        y = 35;
+        y = 29;
       } else {
         y = pgBreak(doc, y, 100);
       }
