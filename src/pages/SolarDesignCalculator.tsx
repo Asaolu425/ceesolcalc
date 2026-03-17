@@ -29,6 +29,8 @@ const SolarDesignCalculator = () => {
   const [activeTab, setActiveTab] = useState<TabId>("load");
   const [appliances, setAppliances] = useState<Appliance[]>([]);
   const [config, setConfig] = useState<SystemConfig>(DEFAULT_CONFIG);
+  const [threeDImageDataUrl, setThreeDImageDataUrl] = useState<string | null>(null);
+  const { signOut } = useAuth();
   const { signOut } = useAuth();
   const {
     projects,
