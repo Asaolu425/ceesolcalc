@@ -152,20 +152,20 @@ const Dashboard = ({ appliances, config }: Props) => {
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <h3 className="font-display text-xl font-semibold text-foreground">CeeSol System Dashboard</h3>
-        <div className="flex gap-2">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <h3 className="font-display text-lg sm:text-xl font-semibold text-foreground">CeeSol System Dashboard</h3>
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <button onClick={handlePDFExport}
-            className="flex items-center gap-1.5 text-sm font-medium text-accent hover:text-accent/80 px-3 py-1.5 border border-accent/20 rounded-lg">
-            <FileDown className="w-4 h-4" /> PDF Report
+            className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-accent hover:text-accent/80 px-2.5 sm:px-3 py-1.5 border border-accent/20 rounded-lg">
+            <FileDown className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> <span className="hidden xs:inline">PDF</span> Report
           </button>
           <button onClick={handleExport}
-            className="flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary/80 px-3 py-1.5 border border-primary/20 rounded-lg">
-            <Download className="w-4 h-4" /> Export
+            className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-primary hover:text-primary/80 px-2.5 sm:px-3 py-1.5 border border-primary/20 rounded-lg">
+            <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Export
           </button>
           <button onClick={() => setShowQuote(true)}
-            className="flex items-center gap-1.5 bg-gradient-solar text-primary-foreground text-sm font-semibold px-4 py-2 rounded-lg hover:opacity-90 glow-green-sm">
-            <FileText className="w-4 h-4" /> Get Solar Quote
+            className="flex items-center gap-1.5 bg-gradient-solar text-primary-foreground text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 rounded-lg hover:opacity-90 glow-green-sm flex-1 sm:flex-none justify-center">
+            <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Get Quote
           </button>
         </div>
       </div>
