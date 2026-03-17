@@ -197,14 +197,15 @@ const Dashboard = ({ appliances, config }: Props) => {
         </h4>
 
         {/* Key metrics */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
           {[
             { icon: Zap, label: "Total Load", value: `${load.toLocaleString()} W` },
             { icon: Zap, label: "Daily Energy", value: `${Math.round(dailyKwh)} kWh` },
             { icon: Cpu, label: "Inverter", value: `${(invW / 1000).toFixed(1)} kW`, sub: `${invKva} kVA` },
             { icon: Battery, label: "Battery", value: `${batAh} Ah`, sub: `${config.voltage}V ${config.batteryType}` },
             { icon: Sun, label: "Solar Array", value: `${actualSolarW.toLocaleString()} W`, sub: `${numPanels} × ${config.panelWattage}W` },
-            { icon: Clock, label: "Backup Time", value: `${backupHours}h ${backupMinutes}m`, sub: `Recharge: ${rechargeH}h` },
+            { icon: Clock, label: "Backup Time", value: `${backupHours}h ${backupMinutes}m` },
+            { icon: Sun, label: "Charge Time", value: `${rechargeH} hrs`, sub: "Solar → Battery" },
           ].map(m => (
             <div key={m.label} className="bg-secondary/50 border border-border rounded-lg p-3 text-center">
               <m.icon className="w-4 h-4 text-primary mx-auto mb-1" />
@@ -215,17 +216,29 @@ const Dashboard = ({ appliances, config }: Props) => {
           ))}
         </div>
 
-        {/* Battery Backup Highlight */}
+        {/* Battery Charge Time Highlight */}
         <div className="bg-gradient-solar rounded-xl p-[1px]">
-          <div className="bg-card rounded-[11px] p-5 text-center">
-            <Clock className="w-8 h-8 text-primary mx-auto mb-2" />
-            <p className="text-xs text-muted-foreground uppercase tracking-wider">Estimated Backup Time</p>
-            <p className="font-display text-xl sm:text-3xl font-bold text-foreground mt-1">
-              {backupHours} hours {backupMinutes} minutes
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              Based on {batAh}Ah ({config.voltage}V {config.batteryType}) battery at {load}W load
-            </p>
+          <div className="bg-card rounded-[11px] p-5 grid sm:grid-cols-2 gap-4 text-center">
+            <div>
+              <Clock className="w-8 h-8 text-primary mx-auto mb-2" />
+              <p className="text-xs text-muted-foreground uppercase tracking-wider">Estimated Backup Time</p>
+              <p className="font-display text-xl sm:text-3xl font-bold text-foreground mt-1">
+                {backupHours} hours {backupMinutes} minutes
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {batAh}Ah ({config.voltage}V {config.batteryType}) at {load}W load
+              </p>
+            </div>
+            <div>
+              <Sun className="w-8 h-8 text-accent mx-auto mb-2" />
+              <p className="text-xs text-muted-foreground uppercase tracking-wider">Solar Recharge Time</p>
+              <p className="font-display text-xl sm:text-3xl font-bold text-accent mt-1">
+                {rechargeH} hours
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {actualSolarW.toLocaleString()}W array charging {batAh}Ah battery
+              </p>
+            </div>
           </div>
         </div>
 
