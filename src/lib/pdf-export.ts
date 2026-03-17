@@ -217,7 +217,7 @@ export async function exportFullPDF(opts: PDFExportOptions): Promise<void> {
   // ══════════════════════════════════════════════════════════════
   pg++;
   header(doc);
-  let y = 35;
+  let y = 29;
 
   // Title
   doc.setFillColor(...LB);
