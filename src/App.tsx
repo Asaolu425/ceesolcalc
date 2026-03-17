@@ -25,9 +25,8 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="/auth/callback" element={<div>Loading...</div>} />
             <Route path="/auth/callback" element={<AuthCallback />} />
-            <Route path="/calculator" element={<SolarDesignCalculator />} />
+
             <Route
                path="/calculator"
                element={
