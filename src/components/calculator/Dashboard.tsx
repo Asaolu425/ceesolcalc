@@ -52,7 +52,7 @@ function estimateBatteryPrice(bat: typeof BATTERIES[0]): number {
 // Format Naira
 const naira = (n: number) => `₦${n.toLocaleString()}`;
 
-const Dashboard = ({ appliances, config }: Props) => {
+const Dashboard = ({ appliances, config, threeDImageDataUrl }: Props) => {
   const dashRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const [showQuote, setShowQuote] = useState(false);
