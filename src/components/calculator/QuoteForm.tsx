@@ -11,6 +11,7 @@ interface Props {
   onClose: () => void;
   appliances: Appliance[];
   config: SystemConfig;
+  threeDImageDataUrl?: string | null;
 }
 
 const QuoteForm = ({ isOpen, onClose, appliances, config }: Props) => {
