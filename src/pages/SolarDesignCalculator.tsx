@@ -59,6 +59,15 @@ const SolarDesignCalculator = () => {
     saveProject(currentProjectId, appliances, config);
   }, [appliances, config, currentProjectId, saveProject]);
 
+  // Capture 3D canvas when leaving designer tab
+  const handleTabChange = useCallback((newTab: TabId) => {
+    if (activeTab === "designer") {
+      const captured = capture3DCanvas();
+      if (captured) setThreeDImageDataUrl(captured);
+    }
+    setActiveTab(newTab);
+  }, [activeTab]);
+
   const handleNewProject = async () => {
     const name = prompt("Project name:", "New Project");
     if (name) {
