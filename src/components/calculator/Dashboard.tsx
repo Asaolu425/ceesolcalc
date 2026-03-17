@@ -12,6 +12,7 @@ import { exportFullPDF, capture3DCanvas } from "@/lib/pdf-export";
 interface Props {
   appliances: Appliance[];
   config: SystemConfig;
+  threeDImageDataUrl?: string | null;
 }
 
 const CHART_COLORS = [
