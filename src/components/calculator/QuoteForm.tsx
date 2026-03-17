@@ -52,7 +52,7 @@ body { font-family: 'Segoe UI', Arial, sans-serif; color: #222; max-width: 700px
 </style></head>
 <body>
 <div class="header">
-  <h1>Ceejay Solar – Solar System Recommendation Report</h1>
+  <h1>Solar System Recommendation Report</h1>
   <p>Professional Solar Design & Installation</p>
 </div>
 
@@ -110,10 +110,8 @@ body { font-family: 'Segoe UI', Arial, sans-serif; color: #222; max-width: 700px
 </div>
 
 <div class="footer">
-  <p><strong>Engineer:</strong> Engr Asaolu Emmanuel</p>
-  <p><strong>Company:</strong> Ceejay Solar</p>
   <p>Generated from: CeeSol Solar Calculator</p>
-  <p>© ${new Date().getFullYear()} Ceejay Solar. All rights reserved.</p>
+  <p>© ${new Date().getFullYear()} CeeSol Energy Platform. All rights reserved.</p>
 </div>
 </body></html>`;
   };
