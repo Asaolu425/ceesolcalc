@@ -4,7 +4,7 @@ import { X, Send, Download, CheckCircle2, Loader2, User, Mail, Phone, MapPin, Fi
 import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, batteryStorageKwh, backupTime, solarSizeRequired, panelsRequired, solarDailyProduction } from "@/lib/solar-calculations";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { exportFullPDF } from "@/lib/pdf-export";
+import { exportFullPDF, capture3DCanvas } from "@/lib/pdf-export";
 
 interface Props {
   isOpen: boolean;
