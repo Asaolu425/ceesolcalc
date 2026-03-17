@@ -14,7 +14,7 @@ interface Props {
   threeDImageDataUrl?: string | null;
 }
 
-const QuoteForm = ({ isOpen, onClose, appliances, config }: Props) => {
+const QuoteForm = ({ isOpen, onClose, appliances, config, threeDImageDataUrl: storedThreeDImage }: Props) => {
   const [form, setForm] = useState({ fullName: "", email: "", phone: "", cityState: "" });
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);

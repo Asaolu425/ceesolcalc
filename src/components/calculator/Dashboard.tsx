@@ -492,7 +492,7 @@ const Dashboard = ({ appliances, config, threeDImageDataUrl }: Props) => {
         <p className="text-xs text-muted-foreground mt-2">Receive a professional solar system report via email</p>
       </div>
 
-      <QuoteForm isOpen={showQuote} onClose={() => setShowQuote(false)} appliances={appliances} config={config} />
+      <QuoteForm isOpen={showQuote} onClose={() => setShowQuote(false)} appliances={appliances} config={config} threeDImageDataUrl={threeDImageDataUrl} />
     </div>
   );
 };
