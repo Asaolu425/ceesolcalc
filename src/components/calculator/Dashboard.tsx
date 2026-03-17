@@ -191,7 +191,7 @@ const Dashboard = ({ appliances, config }: Props) => {
       )}
 
       {/* Exportable section */}
-      <div ref={dashRef} className="space-y-6 bg-card rounded-xl border border-border p-6">
+      <div ref={dashRef} className="space-y-6 bg-card rounded-xl border border-border p-3 sm:p-6">
         <h4 className="font-display text-lg font-bold text-foreground text-center">
           ⚡ CeeSol — Recommended Solar System Design
         </h4>
