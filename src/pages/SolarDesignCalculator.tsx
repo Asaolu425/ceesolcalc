@@ -91,7 +91,7 @@ const SolarDesignCalculator = () => {
         <div className="container mx-auto px-4 md:px-8 flex items-center justify-between h-16">
           <div className="flex items-center gap-3">
             <img src={cjLogo} alt="CeeJay Solar logo" className="w-9 h-9 rounded-lg" />
-            <span className="font-display text-xl font-bold text-foreground">CeeJay Solar</span>
+            <span className="font-display text-xl font-bold text-foreground">CeeSol</span>
           </div>
           <div className="flex items-center gap-3">
             {saving && (
