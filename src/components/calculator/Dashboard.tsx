@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, batteryStorageKwh, backupTime, solarSizeRequired, panelsRequired, solarDailyProduction, solarRechargeTime, getSystemWarnings, generateHourlyConsumption, generateMonthlyConsumption } from "@/lib/solar-calculations";
-import { SOLAR_PANELS, INVERTERS, BATTERIES } from "@/lib/solar-equipment";
+import { SOLAR_PANELS, INVERTERS, BATTERIES, autoMatchSystem } from "@/lib/solar-equipment";
 import { AlertTriangle, AlertCircle, CheckCircle2, Cpu, Battery, Sun, Zap, Download, FileText, Fuel, TrendingUp, Clock, FileDown } from "lucide-react";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, AreaChart, Area, CartesianGrid } from "recharts";
 import html2canvas from "html2canvas";
