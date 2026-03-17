@@ -134,8 +134,9 @@ const Dashboard = ({ appliances, config, threeDImageDataUrl }: Props) => {
   const handlePDFExport = async () => {
     try {
       toast({ title: "Generating PDF...", description: "Please wait." });
-      const threeDImageDataUrl = capture3DCanvas();
-      await exportFullPDF({ appliances, config, threeDImageDataUrl });
+      // Try live capture first, fall back to stored snapshot
+      const liveCapture = capture3DCanvas();
+      await exportFullPDF({ appliances, config, threeDImageDataUrl: liveCapture || threeDImageDataUrl });
       toast({ title: "PDF Downloaded!", description: "Your solar report has been saved." });
     } catch {
       toast({ title: "PDF export failed", variant: "destructive" });
