@@ -203,7 +203,7 @@ export function getSystemWarnings(
   const invW = recommendedInverterW(appliances);
   const batEnergy = batteryEnergyWh(load, config.backupHours);
   const batAh = batteryCapacityAh(batEnergy, config.voltage, config.batteryType);
-  const solarW = solarSizeRequired(daily, config.peakSunHours);
+  const solarW = solarSizeRequired(daily, config.peakSunHours, batEnergy);
   const solarProd = solarDailyProduction(solarW, config.peakSunHours);
 
   if (load > invW) {
