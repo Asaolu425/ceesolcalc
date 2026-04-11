@@ -56,6 +56,14 @@ const Navbar = () => {
                 </a>
               )
             )}
+            {isAdmin && (
+              <Link
+                to="/admin"
+                className="text-sm font-medium text-primary hover:text-primary/80 transition-colors flex items-center gap-1"
+              >
+                <Shield className="w-3.5 h-3.5" /> Admin
+              </Link>
+            )}
             <a
               href="#contact"
               className="bg-gradient-solar text-primary-foreground px-5 py-2.5 rounded-lg text-sm font-semibold hover:opacity-90 transition-all glow-cyan-sm"
@@ -104,6 +112,15 @@ const Navbar = () => {
                     {link.label}
                   </a>
                 )
+              )}
+              {isAdmin && (
+                <Link
+                  to="/admin"
+                  onClick={() => setIsOpen(false)}
+                  className="text-base font-medium text-primary hover:text-primary/80 py-2 flex items-center gap-2"
+                >
+                  <Shield className="w-4 h-4" /> Admin
+                </Link>
               )}
               <a
                 href="#contact"
