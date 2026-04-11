@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Plus, Trash2, Zap, BookOpen, ChevronDown } from "lucide-react";
+import { Plus, Trash2, Zap, BookOpen, ChevronDown, Camera } from "lucide-react";
+import AIApplianceScanner from "./AIApplianceScanner";
 import {
   Appliance,
   APPLIANCE_PRESETS,
