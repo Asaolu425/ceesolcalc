@@ -28,12 +28,9 @@ function findPanel(panelWattage: number): SolarPanel | null {
 
 /** Find the best-fit battery from catalog */
 function findBattery(requiredAh: number, voltage: number, batteryType: string): { battery: BatteryProduct; count: number } | null {
-  // Filter by type match
   const typeMatch = BATTERIES.filter(b => {
-    if (batteryType === "Lithium") return b.type.includes("Lithium");
-    if (batteryType === "Gel") return b.type === "Gel";
-    if (batteryType === "AGM") return b.type === "AGM";
-    if (batteryType === "Tubular") return b.type === "Tubular";
+    if (batteryType === "lithium") return b.type.includes("Lithium");
+    if (batteryType === "lead-acid") return b.type === "Gel" || b.type === "AGM" || b.type === "Tubular";
     return true;
   });
 
