@@ -110,6 +110,15 @@ const SolarDesignCalculator = () => {
                 <Loader2 className="w-3 h-3 animate-spin" /> Saving…
               </span>
             )}
+            {isAdmin && (
+              <a
+                href="/admin"
+                className="flex items-center gap-1.5 text-sm text-primary hover:text-primary/80 transition-colors"
+              >
+                <Shield className="w-4 h-4" />
+                <span className="hidden sm:inline">Admin</span>
+              </a>
+            )}
             <button
               onClick={() => signOut()}
               className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
