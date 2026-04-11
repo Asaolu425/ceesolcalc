@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Package, Sun, Cpu, Battery, Sparkles, ChevronDown, ChevronUp, Check, Star } from "lucide-react";
-import { SOLAR_PANELS, INVERTERS, BATTERIES, autoMatchSystem, formatNaira, type SolarPanel, type Inverter, type BatteryProduct, type SystemRecommendation } from "@/lib/solar-equipment";
+import { SOLAR_PANELS, INVERTERS, BATTERIES, autoMatchSystem, type SolarPanel, type Inverter, type BatteryProduct, type SystemRecommendation } from "@/lib/solar-equipment";
 import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy } from "@/lib/solar-calculations";
 
 interface Props {
