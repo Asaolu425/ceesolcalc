@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Plus, Trash2, Zap, BookOpen, ChevronDown } from "lucide-react";
+import { Plus, Trash2, Zap, BookOpen, ChevronDown, Camera } from "lucide-react";
+import AIApplianceScanner from "./AIApplianceScanner";
 import {
   Appliance,
   APPLIANCE_PRESETS,
@@ -73,6 +74,11 @@ const LoadSizing = ({ appliances, setAppliances }: Props) => {
   const [showPresets, setShowPresets] = useState(false);
   const [showLibrary, setShowLibrary] = useState(false);
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
+  const [showScanner, setShowScanner] = useState(false);
+
+  const handleScannerAdd = (newAppliances: Appliance[]) => {
+    setAppliances([...appliances, ...newAppliances]);
+  };
 
   const addAppliance = () => {
     setAppliances([
@@ -120,6 +126,12 @@ const LoadSizing = ({ appliances, setAppliances }: Props) => {
         </h3>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <button
+            onClick={() => { setShowScanner(true); setShowLibrary(false); setShowPresets(false); }}
+            className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-primary-foreground bg-gradient-solar hover:opacity-90 transition-opacity px-2.5 sm:px-3 py-1.5 rounded-lg"
+          >
+            <Camera className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> AI Scan
+          </button>
+          <button
             onClick={() => { setShowLibrary(!showLibrary); setShowPresets(false); }}
             className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-accent hover:text-accent/80 transition-colors px-2.5 sm:px-3 py-1.5 border border-accent/20 rounded-lg"
           >
@@ -133,7 +145,7 @@ const LoadSizing = ({ appliances, setAppliances }: Props) => {
           </button>
           <button
             onClick={addAppliance}
-            className="flex items-center gap-1.5 bg-gradient-solar text-primary-foreground text-xs sm:text-sm font-medium px-2.5 sm:px-3 py-1.5 rounded-lg hover:opacity-90 transition-opacity"
+            className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-muted-foreground hover:text-foreground transition-colors px-2.5 sm:px-3 py-1.5 border border-border rounded-lg"
           >
             <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Manual
           </button>
@@ -331,6 +343,14 @@ const LoadSizing = ({ appliances, setAppliances }: Props) => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* AI Scanner Modal */}
+      {showScanner && (
+        <AIApplianceScanner
+          onAddAppliances={handleScannerAdd}
+          onClose={() => setShowScanner(false)}
+        />
       )}
     </div>
   );
