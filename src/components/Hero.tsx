@@ -96,7 +96,7 @@ const Hero = () => {
             >
               {[
                 { value: "500+", label: "Installations" },
-                { value: "30%", label: "Avg. Savings" },
+                { value: "98%", label: "Uptime" },
                 { value: "25yr", label: "Warranty" },
               ].map((stat) => (
                 <div key={stat.label}>
@@ -138,15 +138,15 @@ const Hero = () => {
                 <p className="text-lg font-bold text-primary mt-0.5">4.2 kW</p>
                 <p className="text-[10px] text-muted-foreground">Current Production</p>
               </motion.div>
-              {/* Savings badge */}
+              {/* Efficiency badge */}
               <motion.div
                 initial={{ opacity: 0, scale: 0 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 1.5, type: "spring" }}
                 className="absolute -left-6 bottom-32 bg-card border border-border rounded-xl px-4 py-3 shadow-xl"
               >
-                <p className="text-[10px] text-muted-foreground">Monthly Savings</p>
-                <p className="text-lg font-bold text-solar-gold">₦48,500</p>
+                <p className="text-[10px] text-muted-foreground">System Efficiency</p>
+                <p className="text-lg font-bold text-solar-gold">96.5%</p>
               </motion.div>
             </div>
           </motion.div>

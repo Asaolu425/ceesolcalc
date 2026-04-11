@@ -9,7 +9,7 @@ const navLinks = [
   { label: "Home", href: "#home" },
   { label: "Features", href: "#ceesol" },
   { label: "How It Works", href: "#how-it-works" },
-  { label: "Pricing", href: "#pricing" },
+  
   { label: "Calculator", href: "/calculator", isRoute: true },
   { label: "Testimonials", href: "#testimonials" },
   { label: "Contact", href: "#contact" },
