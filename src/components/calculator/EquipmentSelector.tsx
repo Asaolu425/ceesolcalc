@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Package, Sun, Cpu, Battery, Sparkles, ChevronDown, ChevronUp, Check, Star } from "lucide-react";
+import { Package, Sun, Cpu, Battery, Sparkles, ChevronDown, ChevronUp, Check, Star, Zap, Clock, Settings } from "lucide-react";
 import { SOLAR_PANELS, INVERTERS, BATTERIES, autoMatchSystem, type SolarPanel, type Inverter, type BatteryProduct, type SystemRecommendation } from "@/lib/solar-equipment";
-import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy } from "@/lib/solar-calculations";
+import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, solarSizeRequired, panelsRequired } from "@/lib/solar-calculations";
 
 interface Props {
   appliances: Appliance[];
@@ -224,7 +224,12 @@ const EquipmentSelector = ({ appliances, config, setConfig }: Props) => {
 
   const load = totalRunningLoad(appliances);
   const daily = totalDailyEnergy(appliances);
-
+  const invW = recommendedInverterW(appliances);
+  const invKva2 = inverterKva(invW);
+  const batWh = batteryEnergyWh(load, config.backupHours);
+  const batAh = batteryCapacityAh(batWh, config.voltage, config.batteryType);
+  const solarW = solarSizeRequired(daily, config.peakSunHours, batWh);
+  const numPanels = panelsRequired(solarW, config.panelWattage);
   const recommendations = appliances.length > 0
     ? autoMatchSystem(load, daily, config.backupHours, config.peakSunHours)
     : [];
@@ -246,6 +251,43 @@ const EquipmentSelector = ({ appliances, config, setConfig }: Props) => {
 
   return (
     <div className="space-y-6">
+      {/* System Sizing Requirements */}
+      {appliances.length > 0 && (
+        <div className="bg-primary/5 border border-primary/20 rounded-xl p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Settings className="w-4 h-4 text-primary" />
+            <p className="text-sm font-semibold text-foreground">System Sizing Requirements</p>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="text-center">
+              <Zap className="w-4 h-4 text-primary mx-auto mb-1" />
+              <p className="text-[10px] text-muted-foreground uppercase">Inverter</p>
+              <p className="font-display text-sm font-bold text-foreground">{(invW / 1000).toFixed(1)}kW</p>
+              <p className="text-[10px] text-muted-foreground">{invKva2} kVA</p>
+            </div>
+            <div className="text-center">
+              <Battery className="w-4 h-4 text-primary mx-auto mb-1" />
+              <p className="text-[10px] text-muted-foreground uppercase">Battery</p>
+              <p className="font-display text-sm font-bold text-foreground">{batAh} Ah</p>
+              <p className="text-[10px] text-muted-foreground">{config.voltage}V {config.batteryType}</p>
+            </div>
+            <div className="text-center">
+              <Sun className="w-4 h-4 text-primary mx-auto mb-1" />
+              <p className="text-[10px] text-muted-foreground uppercase">Solar Array</p>
+              <p className="font-display text-sm font-bold text-foreground">{solarW.toLocaleString()}W</p>
+              <p className="text-[10px] text-muted-foreground">{numPanels}× {config.panelWattage}W</p>
+            </div>
+            <div className="text-center">
+              <Clock className="w-4 h-4 text-primary mx-auto mb-1" />
+              <p className="text-[10px] text-muted-foreground uppercase">Backup</p>
+              <p className="font-display text-sm font-bold text-foreground">{config.backupHours}h</p>
+              <p className="text-[10px] text-muted-foreground">{config.peakSunHours}h sun</p>
+            </div>
+          </div>
+          <p className="text-[10px] text-muted-foreground mt-2 text-center">Equipment below is matched to these system sizing parameters</p>
+        </div>
+      )}
+
       <div className="flex items-center gap-2 mb-2">
         <Package className="w-5 h-5 text-primary" />
         <h3 className="font-display text-xl font-semibold text-foreground">Equipment Catalog</h3>
