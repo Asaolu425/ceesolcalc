@@ -8,6 +8,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import Index from "./pages/Index.tsx";
 import Auth from "./pages/Auth.tsx";
 import SolarDesignCalculator from "./pages/SolarDesignCalculator.tsx";
+import Admin from "./pages/Admin.tsx";
 import ResetPassword from "./pages/ResetPassword.tsx";
 import AuthCallback from "./pages/AuthCallback";
 
@@ -28,13 +29,21 @@ const App = () => (
             <Route path="/auth/callback" element={<AuthCallback />} />
 
             <Route
-               path="/calculator"
-               element={
-               <ProtectedRoute>
-              <SolarDesignCalculator />
-            </ProtectedRoute>
-  }
-/>
+              path="/calculator"
+              element={
+                <ProtectedRoute>
+                  <SolarDesignCalculator />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute>
+                  <Admin />
+                </ProtectedRoute>
+              }
+            />
           </Routes>
         </AuthProvider>
       </BrowserRouter>
