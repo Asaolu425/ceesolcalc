@@ -41,6 +41,10 @@ const HOUSE_WIDTH = 6;
 const HOUSE_DEPTH = 5;
 const WALL_HEIGHT = 2.8;
 const ROOF_PITCH = 25;
+// Equipment house dimensions for ground mount
+const EQUIP_HOUSE_W = 3;
+const EQUIP_HOUSE_D = 2.5;
+const EQUIP_HOUSE_H = 2.4;
 
 const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDeg, appliances, config }: Props) => {
   // Map incoming roofType to mountType
@@ -100,7 +104,7 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
       <div className="bg-secondary/20 border border-border rounded-xl overflow-hidden h-[350px] sm:h-[450px] md:h-[600px]">
         <Canvas
           shadows
-          camera={{ position: mountType === "ground" ? [10, 6, 10] : [8, 5, 8], fov: 38 }}
+          camera={{ position: mountType === "ground" ? [12, 7, 12] : [8, 5, 8], fov: 38 }}
           gl={{ antialias: true, alpha: false, toneMapping: 3, preserveDrawingBuffer: true }}
           onCreated={({ gl }) => {
             gl.setClearColor("#0c1a2e");
@@ -129,6 +133,9 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
             {mountType !== "ground" && (
               <pointLight position={[0, WALL_HEIGHT * 0.8, 0]} intensity={0.6} color="#fff8e0" distance={6} />
             )}
+            {mountType === "ground" && (
+              <pointLight position={[HOUSE_WIDTH / 2 + 1.5 + EQUIP_HOUSE_W / 2, EQUIP_HOUSE_H * 0.8, 0]} intensity={0.6} color="#fff8e0" distance={6} />
+            )}
 
             <HouseStructure
               widthM={HOUSE_WIDTH}
@@ -148,7 +155,8 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
               mountType={mountType}
             />
 
-            {mountType !== "ground" && (
+            {/* Interior components - for roof mounts inside house, for ground mount inside equipment house */}
+            {mountType !== "ground" ? (
               <>
                 <InteriorComponents
                   widthM={HOUSE_WIDTH}
@@ -165,6 +173,23 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
                   wallHeight={WALL_HEIGHT}
                 />
               </>
+            ) : (
+              <group position={[HOUSE_WIDTH / 2 + 1.5 + EQUIP_HOUSE_W / 2, 0, 0]}>
+                <InteriorComponents
+                  widthM={EQUIP_HOUSE_W}
+                  depthM={EQUIP_HOUSE_D}
+                  wallHeight={EQUIP_HOUSE_H}
+                  panelCount={finalPanelCount}
+                  batteryCount={finalBatteryCount}
+                  inverterLabel={inverterLabel}
+                  batteryLabel={batteryLabel}
+                />
+                <WiringSystem
+                  widthM={EQUIP_HOUSE_W}
+                  depthM={EQUIP_HOUSE_D}
+                  wallHeight={EQUIP_HOUSE_H}
+                />
+              </group>
             )}
 
             <SunIndicator />
@@ -191,7 +216,7 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
               maxPolarAngle={Math.PI / 2.05}
               autoRotate
               autoRotateSpeed={0.4}
-              target={mountType === "ground" ? [0, 0.5, 0] : [0, WALL_HEIGHT / 2, 0]}
+              target={mountType === "ground" ? [3, 1, 0] : [0, WALL_HEIGHT / 2, 0]}
             />
 
             <fog attach="fog" args={["#0c1a2e", 15, 40]} />

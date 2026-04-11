@@ -10,15 +10,30 @@ interface Props {
 
 const HouseStructure = ({ widthM, depthM, wallHeight, roofPitch, mountType }: Props) => {
   if (mountType === "ground") {
-    // Ground mount — just show ground and fence posts, no house
+    // Ground mount — panels area + small equipment house beside it
+    const houseW = 3;
+    const houseD = 2.5;
+    const houseH = 2.4;
+    const houseX = widthM / 2 + houseW / 2 + 1.5; // offset to the right of panel area
+    const roofPeakY = houseH + (houseW / 2) * Math.tan((20 * Math.PI) / 180);
+    const roofHalfW = houseW / 2;
+    const roofSlantLength = roofHalfW / Math.cos((20 * Math.PI) / 180);
+    const roofAngle = (20 * Math.PI) / 180;
+
+    const gableShape = new THREE.Shape();
+    gableShape.moveTo(-houseW / 2, houseH);
+    gableShape.lineTo(0, roofPeakY);
+    gableShape.lineTo(houseW / 2, houseH);
+    gableShape.lineTo(-houseW / 2, houseH);
+
     return (
       <group>
-        {/* Ground pad / concrete slab */}
+        {/* Ground pad / concrete slab for panels */}
         <mesh receiveShadow position={[0, 0.02, 0]}>
           <boxGeometry args={[widthM + 2, 0.04, depthM + 2]} />
           <meshStandardMaterial color="#8a8a7a" roughness={0.95} />
         </mesh>
-        {/* Corner posts */}
+        {/* Corner posts for panel area */}
         {[
           [-widthM / 2 - 0.8, 0, -depthM / 2 - 0.8],
           [widthM / 2 + 0.8, 0, -depthM / 2 - 0.8],
@@ -30,6 +45,91 @@ const HouseStructure = ({ widthM, depthM, wallHeight, roofPitch, mountType }: Pr
             <meshStandardMaterial color="#666" metalness={0.8} roughness={0.3} />
           </mesh>
         ))}
+
+        {/* Equipment House - positioned to the right */}
+        <group position={[houseX, 0, 0]}>
+          {/* Foundation */}
+          <mesh receiveShadow position={[0, 0.025, 0]}>
+            <boxGeometry args={[houseW + 0.3, 0.05, houseD + 0.3]} />
+            <meshStandardMaterial color="#6b6b6b" roughness={0.9} />
+          </mesh>
+          {/* Floor */}
+          <mesh receiveShadow position={[0, 0.06, 0]}>
+            <boxGeometry args={[houseW - 0.1, 0.02, houseD - 0.1]} />
+            <meshStandardMaterial color="#c4a882" roughness={0.8} metalness={0.05} />
+          </mesh>
+          {/* Back wall */}
+          <mesh castShadow receiveShadow position={[0, houseH / 2 + 0.05, -houseD / 2]}>
+            <boxGeometry args={[houseW, houseH, 0.08]} />
+            <meshStandardMaterial color="#f5f0e8" roughness={0.85} />
+          </mesh>
+          {/* Left wall */}
+          <mesh castShadow position={[-houseW / 2, houseH / 2 + 0.05, 0]}>
+            <boxGeometry args={[0.08, houseH, houseD]} />
+            <meshStandardMaterial color="#f0ebe3" transparent opacity={0.35} roughness={0.85} />
+          </mesh>
+          {/* Right wall */}
+          <mesh castShadow position={[houseW / 2, houseH / 2 + 0.05, 0]}>
+            <boxGeometry args={[0.08, houseH, houseD]} />
+            <meshStandardMaterial color="#f0ebe3" transparent opacity={0.35} roughness={0.85} />
+          </mesh>
+          {/* Front wall - partial (with opening) */}
+          <mesh castShadow position={[-houseW / 2 + 0.4, houseH / 2 + 0.05, houseD / 2]}>
+            <boxGeometry args={[0.8, houseH, 0.08]} />
+            <meshStandardMaterial color="#f5f0e8" transparent opacity={0.35} roughness={0.85} />
+          </mesh>
+          <mesh castShadow position={[houseW / 2 - 0.4, houseH / 2 + 0.05, houseD / 2]}>
+            <boxGeometry args={[0.8, houseH, 0.08]} />
+            <meshStandardMaterial color="#f5f0e8" transparent opacity={0.35} roughness={0.85} />
+          </mesh>
+
+          {/* Gable end */}
+          <mesh position={[0, 0, -houseD / 2 + 0.001]}>
+            <shapeGeometry args={[gableShape]} />
+            <meshStandardMaterial color="#f5f0e8" roughness={0.85} side={THREE.DoubleSide} />
+          </mesh>
+
+          {/* Roof slopes */}
+          <group position={[0, houseH, 0]}>
+            <mesh castShadow receiveShadow
+              position={[-roofHalfW / 2 * Math.cos(roofAngle), (roofHalfW / 2) * Math.sin(roofAngle), 0]}
+              rotation={[0, 0, roofAngle]}
+            >
+              <boxGeometry args={[roofSlantLength + 0.15, 0.04, houseD + 0.4]} />
+              <meshStandardMaterial color="#8b4513" roughness={0.7} metalness={0.1} />
+            </mesh>
+            <mesh castShadow receiveShadow
+              position={[roofHalfW / 2 * Math.cos(roofAngle), (roofHalfW / 2) * Math.sin(roofAngle), 0]}
+              rotation={[0, 0, -roofAngle]}
+            >
+              <boxGeometry args={[roofSlantLength + 0.15, 0.04, houseD + 0.4]} />
+              <meshStandardMaterial color="#8b4513" roughness={0.7} metalness={0.1} />
+            </mesh>
+          </group>
+          {/* Ridge cap */}
+          <mesh position={[0, roofPeakY + 0.02, 0]}>
+            <boxGeometry args={[0.08, 0.04, houseD + 0.5]} />
+            <meshStandardMaterial color="#6b3410" roughness={0.6} metalness={0.15} />
+          </mesh>
+
+          {/* Door frame */}
+          <mesh castShadow position={[0, houseH * 0.4, houseD / 2 + 0.01]}>
+            <boxGeometry args={[0.9, houseH * 0.8, 0.02]} />
+            <meshStandardMaterial color="#5c3a1e" roughness={0.7} />
+          </mesh>
+
+          {/* Conduit from panel area to house */}
+          <mesh position={[-houseW / 2 - 0.75, 0.3, 0]} rotation={[0, 0, 0]}>
+            <boxGeometry args={[1.5, 0.04, 0.04]} />
+            <meshStandardMaterial color="#888" metalness={0.7} roughness={0.3} />
+          </mesh>
+        </group>
+
+        {/* Path between panels and house */}
+        <mesh receiveShadow position={[widthM / 2 + 0.75, 0.015, 0]}>
+          <boxGeometry args={[1.5, 0.01, 1.2]} />
+          <meshStandardMaterial color="#999" roughness={0.95} />
+        </mesh>
       </group>
     );
   }
