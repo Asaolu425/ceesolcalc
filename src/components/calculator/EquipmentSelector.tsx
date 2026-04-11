@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useMemo } from "react";
 import { motion } from "framer-motion";
-import { Package, Sun, Cpu, Battery, Sparkles, ChevronDown, ChevronUp, Check, Star, Zap, Clock, Settings } from "lucide-react";
-import { SOLAR_PANELS, INVERTERS, BATTERIES, autoMatchSystem, type SolarPanel, type Inverter, type BatteryProduct, type SystemRecommendation } from "@/lib/solar-equipment";
+import { Package, Sun, Cpu, Battery, Zap, Clock, Settings, Check, Info } from "lucide-react";
+import { SOLAR_PANELS, INVERTERS, BATTERIES, type SolarPanel, type Inverter, type BatteryProduct } from "@/lib/solar-equipment";
 import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, solarSizeRequired, panelsRequired } from "@/lib/solar-calculations";
 
 interface Props {
@@ -10,218 +10,74 @@ interface Props {
   setConfig: (c: SystemConfig) => void;
 }
 
-const tierColors = {
-  Budget: "text-muted-foreground border-border",
-  "Mid-Range": "text-primary border-primary/30",
-  Premium: "text-accent border-accent/30",
-};
+/** Find the best-fit inverter from catalog based on system sizing */
+function findInverter(requiredW: number): Inverter | null {
+  return INVERTERS
+    .filter(inv => inv.ratedPowerW >= requiredW)
+    .sort((a, b) => a.ratedPowerW - b.ratedPowerW)[0] || null;
+}
 
-const tierBg = {
-  Budget: "bg-muted/50",
-  "Mid-Range": "bg-primary/5",
-  Premium: "bg-accent/5",
-};
+/** Find the best-fit panel from catalog based on config wattage */
+function findPanel(panelWattage: number): SolarPanel | null {
+  // Exact match first, then closest >= wattage
+  return SOLAR_PANELS.find(p => p.watts === panelWattage)
+    || SOLAR_PANELS.filter(p => p.watts >= panelWattage).sort((a, b) => a.watts - b.watts)[0]
+    || SOLAR_PANELS.sort((a, b) => b.watts - a.watts)[0]
+    || null;
+}
 
-const TierBadge = ({ tier }: { tier: string }) => (
-  <span className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border ${tierColors[tier as keyof typeof tierColors]}`}>
-    {tier}
-  </span>
-);
+/** Find the best-fit battery from catalog */
+function findBattery(requiredAh: number, voltage: number, batteryType: string): { battery: BatteryProduct; count: number } | null {
+  // Filter by type match
+  const typeMatch = BATTERIES.filter(b => {
+    if (batteryType === "Lithium") return b.type.includes("Lithium");
+    if (batteryType === "Gel") return b.type === "Gel";
+    if (batteryType === "AGM") return b.type === "AGM";
+    if (batteryType === "Tubular") return b.type === "Tubular";
+    return true;
+  });
 
-// ─── Panel Card ─────────────────────────────────────────────────
-const PanelCard = ({ panel, selected, onSelect }: { panel: SolarPanel; selected: boolean; onSelect: () => void }) => (
-  <button
-    onClick={onSelect}
-    className={`w-full text-left p-4 rounded-xl border transition-all duration-200 ${
-      selected ? "border-primary bg-primary/5 glow-green-sm" : "border-border bg-card hover:border-primary/20"
-    }`}
-  >
-    <div className="flex items-start justify-between mb-2">
-      <div>
-        <p className="font-display font-semibold text-foreground text-sm">{panel.brand}</p>
-        <p className="text-xs text-muted-foreground">{panel.model}</p>
-      </div>
-      <div className="flex items-center gap-2">
-        <TierBadge tier={panel.tier} />
-        {selected && <Check className="w-4 h-4 text-primary" />}
-      </div>
-    </div>
-    <div className="grid grid-cols-3 gap-2 mt-3">
-      <div>
-        <p className="text-[10px] text-muted-foreground">Watts</p>
-        <p className="font-display text-base font-bold text-primary">{panel.watts}W</p>
-      </div>
-      <div>
-        <p className="text-[10px] text-muted-foreground">Efficiency</p>
-        <p className="font-display text-base font-bold text-foreground">{panel.efficiency}%</p>
-      </div>
-      <div>
-        <p className="text-[10px] text-muted-foreground">Type</p>
-        <p className="font-display text-base font-bold text-foreground">{panel.type}</p>
-      </div>
-    </div>
-    <div className="flex items-center gap-3 mt-2 text-[10px] text-muted-foreground">
-      <span>Vmp: {panel.voltage}V</span>
-      <span>Imp: {panel.current}A</span>
-      <span>{panel.warranty}yr warranty</span>
-    </div>
-  </button>
-);
+  const candidates = typeMatch.length > 0 ? typeMatch : BATTERIES;
+  // Sort by capacity descending to minimize count
+  const sorted = [...candidates].sort((a, b) => b.capacityAh - a.capacityAh);
+  const battery = sorted[0];
+  if (!battery) return null;
 
-// ─── Inverter Card ──────────────────────────────────────────────
-const InverterCard = ({ inverter, selected, onSelect }: { inverter: Inverter; selected: boolean; onSelect: () => void }) => (
-  <button
-    onClick={onSelect}
-    className={`w-full text-left p-4 rounded-xl border transition-all duration-200 ${
-      selected ? "border-primary bg-primary/5 glow-green-sm" : "border-border bg-card hover:border-primary/20"
-    }`}
-  >
-    <div className="flex items-start justify-between mb-2">
-      <div>
-        <p className="font-display font-semibold text-foreground text-sm">{inverter.brand}</p>
-        <p className="text-xs text-muted-foreground">{inverter.model}</p>
-      </div>
-      <div className="flex items-center gap-2">
-        <TierBadge tier={inverter.tier} />
-        {selected && <Check className="w-4 h-4 text-primary" />}
-      </div>
-    </div>
-    <div className="grid grid-cols-3 gap-2 mt-3">
-      <div>
-        <p className="text-[10px] text-muted-foreground">Power</p>
-        <p className="font-display text-base font-bold text-primary">{(inverter.ratedPowerW / 1000).toFixed(1)}kW</p>
-      </div>
-      <div>
-        <p className="text-[10px] text-muted-foreground">kVA</p>
-        <p className="font-display text-base font-bold text-foreground">{inverter.ratedKva}</p>
-      </div>
-      <div>
-        <p className="text-[10px] text-muted-foreground">Type</p>
-        <p className="font-display text-base font-bold text-foreground">{inverter.type}</p>
-      </div>
-    </div>
-    <div className="flex items-center gap-3 mt-2 text-[10px] text-muted-foreground">
-      <span>PV: {inverter.maxPvInputW}W max</span>
-      <span>{inverter.mpptChannels} MPPT</span>
-      <span>Eff: {inverter.efficiency}%</span>
-    </div>
-  </button>
-);
+  const requiredWh = requiredAh * voltage;
+  const usablePerBattery = battery.energyKwh * 1000 * (battery.dod / 100);
+  const count = Math.max(1, Math.ceil(requiredWh / usablePerBattery));
 
-// ─── Battery Card ───────────────────────────────────────────────
-const BatteryCard = ({ battery, selected, onSelect }: { battery: BatteryProduct; selected: boolean; onSelect: () => void }) => (
-  <button
-    onClick={onSelect}
-    className={`w-full text-left p-4 rounded-xl border transition-all duration-200 ${
-      selected ? "border-primary bg-primary/5 glow-green-sm" : "border-border bg-card hover:border-primary/20"
-    }`}
-  >
-    <div className="flex items-start justify-between mb-2">
-      <div>
-        <p className="font-display font-semibold text-foreground text-sm">{battery.brand}</p>
-        <p className="text-xs text-muted-foreground">{battery.model}</p>
-      </div>
-      <div className="flex items-center gap-2">
-        <TierBadge tier={battery.tier} />
-        {selected && <Check className="w-4 h-4 text-primary" />}
-      </div>
-    </div>
-    <div className="grid grid-cols-3 gap-2 mt-3">
-      <div>
-        <p className="text-[10px] text-muted-foreground">Capacity</p>
-        <p className="font-display text-base font-bold text-primary">{battery.capacityAh}Ah</p>
-      </div>
-      <div>
-        <p className="text-[10px] text-muted-foreground">Energy</p>
-        <p className="font-display text-base font-bold text-foreground">{battery.energyKwh}kWh</p>
-      </div>
-      <div>
-        <p className="text-[10px] text-muted-foreground">Type</p>
-        <p className="font-display text-xs font-bold text-foreground">{battery.type.replace("Lithium (", "").replace(")", "")}</p>
-      </div>
-    </div>
-    <div className="flex items-center gap-3 mt-2 text-[10px] text-muted-foreground">
-      <span>{battery.voltage}V</span>
-      <span>DoD: {battery.dod}%</span>
-      <span>{battery.cycles} cycles</span>
-      <span>{battery.warranty}yr</span>
-    </div>
-  </button>
-);
+  return { battery, count };
+}
 
-// ─── Recommendation Card ────────────────────────────────────────
-const RecommendationCard = ({ rec, index }: { rec: SystemRecommendation; index: number }) => {
-  const [expanded, setExpanded] = useState(false);
-  const labels = { Budget: "Value Pick", "Mid-Range": "Best Balance", Premium: "Top Performance" };
-
-  return (
-    <div className={`rounded-xl border p-5 ${tierBg[rec.tier]} ${tierColors[rec.tier]}`}>
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          {index === 1 && <Star className="w-4 h-4 text-primary fill-primary" />}
-          <p className="font-display font-bold text-foreground">{labels[rec.tier]}</p>
+// ─── Equipment Card ─────────────────────────────────────────────
+const EquipCard = ({ icon: Icon, title, subtitle, specs, highlight }: {
+  icon: typeof Sun; title: string; subtitle: string;
+  specs: { label: string; value: string }[];
+  highlight?: boolean;
+}) => (
+  <div className={`rounded-xl border p-5 ${highlight ? "border-primary/30 bg-primary/5" : "border-border bg-card"}`}>
+    <div className="flex items-center gap-3 mb-4">
+      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+        <Icon className="w-5 h-5 text-primary" />
+      </div>
+      <div>
+        <p className="font-display font-semibold text-foreground">{title}</p>
+        <p className="text-xs text-muted-foreground">{subtitle}</p>
+      </div>
+    </div>
+    <div className="grid grid-cols-2 gap-3">
+      {specs.map((s, i) => (
+        <div key={i}>
+          <p className="text-[10px] text-muted-foreground uppercase">{s.label}</p>
+          <p className="font-display text-sm font-bold text-foreground">{s.value}</p>
         </div>
-        <TierBadge tier={rec.tier} />
-      </div>
-
-      <div className="grid grid-cols-3 gap-3 mb-3">
-        <div className="text-center">
-          <Sun className="w-4 h-4 text-primary mx-auto mb-1" />
-          <p className="text-[10px] text-muted-foreground">Solar</p>
-          <p className="font-display text-sm font-bold text-foreground">{rec.totalSolarW}W</p>
-          <p className="text-[10px] text-muted-foreground">{rec.panelCount}× {rec.panel.watts}W</p>
-          
-        </div>
-        <div className="text-center">
-          <Cpu className="w-4 h-4 text-primary mx-auto mb-1" />
-          <p className="text-[10px] text-muted-foreground">Inverter</p>
-          <p className="font-display text-sm font-bold text-foreground">{(rec.inverter.ratedPowerW / 1000).toFixed(1)}kW</p>
-          <p className="text-[10px] text-muted-foreground">{rec.inverter.type}</p>
-          
-        </div>
-        <div className="text-center">
-          <Battery className="w-4 h-4 text-primary mx-auto mb-1" />
-          <p className="text-[10px] text-muted-foreground">Battery</p>
-          <p className="font-display text-sm font-bold text-foreground">{rec.totalStorageKwh}kWh</p>
-          <p className="text-[10px] text-muted-foreground">{rec.batteryCount}× {rec.battery.energyKwh}kWh</p>
-          
-        </div>
-      </div>
-
-
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center justify-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors py-1"
-      >
-        {expanded ? "Hide" : "Show"} details
-        {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-      </button>
-
-      {expanded && (
-        <motion.div
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: "auto" }}
-          className="mt-3 space-y-2 text-xs text-muted-foreground border-t border-border pt-3"
-        >
-          <p><span className="text-foreground font-medium">Panel:</span> {rec.panel.brand} {rec.panel.model} — {rec.panel.type}, {rec.panel.efficiency}% eff, {rec.panel.warranty}yr warranty</p>
-          <p><span className="text-foreground font-medium">Inverter:</span> {rec.inverter.brand} {rec.inverter.model} — {rec.inverter.ratedKva}kVA, {rec.inverter.mpptChannels} MPPT, {rec.inverter.efficiency}% eff</p>
-          <p><span className="text-foreground font-medium">Battery:</span> {rec.battery.brand} {rec.battery.model} — {rec.battery.type}, {rec.battery.dod}% DoD, {rec.battery.cycles} cycles, {rec.battery.warranty}yr warranty</p>
-        </motion.div>
-      )}
+      ))}
     </div>
-  );
-};
-
-// ─── Main Component ─────────────────────────────────────────────
-type SubTab = "panels" | "inverters" | "batteries" | "auto-match";
+  </div>
+);
 
 const EquipmentSelector = ({ appliances, config, setConfig }: Props) => {
-  const [subTab, setSubTab] = useState<SubTab>("auto-match");
-  const [selectedPanel, setSelectedPanel] = useState<string>("");
-  const [selectedInverter, setSelectedInverter] = useState<string>("");
-  const [selectedBattery, setSelectedBattery] = useState<string>("");
-  const [tierFilter, setTierFilter] = useState<string>("all");
-
   const load = totalRunningLoad(appliances);
   const daily = totalDailyEnergy(appliances);
   const invW = recommendedInverterW(appliances);
@@ -230,186 +86,134 @@ const EquipmentSelector = ({ appliances, config, setConfig }: Props) => {
   const batAh = batteryCapacityAh(batWh, config.voltage, config.batteryType);
   const solarW = solarSizeRequired(daily, config.peakSunHours, batWh);
   const numPanels = panelsRequired(solarW, config.panelWattage);
-  const recommendations = appliances.length > 0
-    ? autoMatchSystem(load, daily, config.backupHours, config.peakSunHours)
-    : [];
 
-  const filterByTier = <T extends { tier: string }>(items: T[]) =>
-    tierFilter === "all" ? items : items.filter((i) => i.tier === tierFilter);
+  const matched = useMemo(() => {
+    if (appliances.length === 0) return null;
+    const panel = findPanel(config.panelWattage);
+    const inverter = findInverter(invW);
+    const batteryResult = findBattery(batAh, config.voltage, config.batteryType);
+    return { panel, inverter, batteryResult };
+  }, [appliances, config, invW, batAh]);
 
-  const handleSelectPanel = (panel: SolarPanel) => {
-    setSelectedPanel(panel.id);
-    setConfig({ ...config, panelWattage: panel.watts });
-  };
-
-  const subTabs = [
-    { id: "auto-match" as SubTab, label: "Auto-Match", icon: Sparkles },
-    { id: "panels" as SubTab, label: "Panels", icon: Sun },
-    { id: "inverters" as SubTab, label: "Inverters", icon: Cpu },
-    { id: "batteries" as SubTab, label: "Batteries", icon: Battery },
-  ];
+  if (appliances.length === 0) {
+    return (
+      <div className="text-center py-16 text-muted-foreground">
+        <Package className="w-12 h-12 mx-auto mb-4 opacity-30" />
+        <p className="font-display text-lg font-medium">No appliances added</p>
+        <p className="text-sm mt-1">Go to Load Sizing to add your appliances, then System Sizing to configure parameters.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      {/* System Sizing Requirements */}
-      {appliances.length > 0 && (
-        <div className="bg-primary/5 border border-primary/20 rounded-xl p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <Settings className="w-4 h-4 text-primary" />
-            <p className="text-sm font-semibold text-foreground">System Sizing Requirements</p>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="text-center">
-              <Zap className="w-4 h-4 text-primary mx-auto mb-1" />
-              <p className="text-[10px] text-muted-foreground uppercase">Inverter</p>
-              <p className="font-display text-sm font-bold text-foreground">{(invW / 1000).toFixed(1)}kW</p>
-              <p className="text-[10px] text-muted-foreground">{invKva2} kVA</p>
-            </div>
-            <div className="text-center">
-              <Battery className="w-4 h-4 text-primary mx-auto mb-1" />
-              <p className="text-[10px] text-muted-foreground uppercase">Battery</p>
-              <p className="font-display text-sm font-bold text-foreground">{batAh} Ah</p>
-              <p className="text-[10px] text-muted-foreground">{config.voltage}V {config.batteryType}</p>
-            </div>
-            <div className="text-center">
-              <Sun className="w-4 h-4 text-primary mx-auto mb-1" />
-              <p className="text-[10px] text-muted-foreground uppercase">Solar Array</p>
-              <p className="font-display text-sm font-bold text-foreground">{solarW.toLocaleString()}W</p>
-              <p className="text-[10px] text-muted-foreground">{numPanels}× {config.panelWattage}W</p>
-            </div>
-            <div className="text-center">
-              <Clock className="w-4 h-4 text-primary mx-auto mb-1" />
-              <p className="text-[10px] text-muted-foreground uppercase">Backup</p>
-              <p className="font-display text-sm font-bold text-foreground">{config.backupHours}h</p>
-              <p className="text-[10px] text-muted-foreground">{config.peakSunHours}h sun</p>
-            </div>
-          </div>
-          <p className="text-[10px] text-muted-foreground mt-2 text-center">Equipment below is matched to these system sizing parameters</p>
+      {/* System Sizing Summary */}
+      <div className="bg-primary/5 border border-primary/20 rounded-xl p-4">
+        <div className="flex items-center gap-2 mb-3">
+          <Settings className="w-4 h-4 text-primary" />
+          <p className="text-sm font-semibold text-foreground">System Sizing Parameters</p>
         </div>
-      )}
-
-      <div className="flex items-center gap-2 mb-2">
-        <Package className="w-5 h-5 text-primary" />
-        <h3 className="font-display text-xl font-semibold text-foreground">Equipment Catalog</h3>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="text-center">
+            <Zap className="w-4 h-4 text-primary mx-auto mb-1" />
+            <p className="text-[10px] text-muted-foreground uppercase">Inverter Need</p>
+            <p className="font-display text-sm font-bold text-foreground">{(invW / 1000).toFixed(1)}kW</p>
+            <p className="text-[10px] text-muted-foreground">{invKva2} kVA</p>
+          </div>
+          <div className="text-center">
+            <Battery className="w-4 h-4 text-primary mx-auto mb-1" />
+            <p className="text-[10px] text-muted-foreground uppercase">Battery Need</p>
+            <p className="font-display text-sm font-bold text-foreground">{batAh} Ah</p>
+            <p className="text-[10px] text-muted-foreground">{config.voltage}V {config.batteryType}</p>
+          </div>
+          <div className="text-center">
+            <Sun className="w-4 h-4 text-primary mx-auto mb-1" />
+            <p className="text-[10px] text-muted-foreground uppercase">Solar Array</p>
+            <p className="font-display text-sm font-bold text-foreground">{solarW.toLocaleString()}W</p>
+            <p className="text-[10px] text-muted-foreground">{numPanels}× {config.panelWattage}W</p>
+          </div>
+          <div className="text-center">
+            <Clock className="w-4 h-4 text-primary mx-auto mb-1" />
+            <p className="text-[10px] text-muted-foreground uppercase">Backup</p>
+            <p className="font-display text-sm font-bold text-foreground">{config.backupHours}h</p>
+            <p className="text-[10px] text-muted-foreground">{config.peakSunHours}h peak sun</p>
+          </div>
+        </div>
       </div>
 
-      {/* Sub-tabs */}
-      <div className="flex flex-wrap gap-2">
-        {subTabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setSubTab(tab.id)}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
-              subTab === tab.id
-                ? "bg-gradient-solar text-primary-foreground"
-                : "bg-secondary/50 border border-border text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <tab.icon className="w-3.5 h-3.5" />
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      {/* Matched Equipment */}
+      <div>
+        <div className="flex items-center gap-2 mb-4">
+          <Package className="w-5 h-5 text-primary" />
+          <h3 className="font-display text-xl font-semibold text-foreground">Matched Equipment</h3>
+        </div>
+        <div className="flex items-center gap-2 mb-4 text-xs text-muted-foreground bg-secondary/30 border border-border rounded-lg px-3 py-2">
+          <Info className="w-3.5 h-3.5 shrink-0" />
+          <span>Equipment is selected based on your System Sizing configuration. Adjust voltage, backup hours, battery type, or panel wattage in the System Sizing tab to change the selection.</span>
+        </div>
 
-      {/* Auto-Match */}
-      {subTab === "auto-match" && (
-        <div className="space-y-4">
-          {appliances.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              <Sparkles className="w-10 h-10 mx-auto mb-3 opacity-30" />
-              <p className="font-medium">Add appliances first</p>
-              <p className="text-sm">Go to Load Sizing to add your appliances, then come back for auto-matched recommendations.</p>
-            </div>
-          ) : (
-            <>
-              <div className="bg-secondary/50 border border-border rounded-xl p-4">
-                <p className="text-sm text-muted-foreground mb-1">Based on your load analysis:</p>
-                <p className="text-sm text-foreground">
-                  <span className="font-semibold text-primary">{load.toLocaleString()}W</span> peak load,{" "}
-                  <span className="font-semibold text-primary">{Math.round(daily / 1000)}kWh</span>/day,{" "}
-                  <span className="font-semibold">{config.backupHours}h</span> backup,{" "}
-                  <span className="font-semibold">{config.peakSunHours}h</span> peak sun
-                </p>
-              </div>
+        <div className="grid md:grid-cols-3 gap-4">
+          {/* Panel */}
+          {matched?.panel && (
+            <EquipCard
+              icon={Sun}
+              title={`${matched.panel.brand} ${matched.panel.watts}W`}
+              subtitle={matched.panel.model}
+              highlight
+              specs={[
+                { label: "Quantity", value: `${numPanels} panels` },
+                { label: "Total", value: `${(numPanels * matched.panel.watts / 1000).toFixed(1)} kWp` },
+                { label: "Type", value: matched.panel.type },
+                { label: "Efficiency", value: `${matched.panel.efficiency}%` },
+                { label: "Vmp", value: `${matched.panel.voltage}V` },
+                { label: "Warranty", value: `${matched.panel.warranty} yrs` },
+              ]}
+            />
+          )}
 
-              <div className="grid md:grid-cols-3 gap-4">
-                {recommendations.map((rec, i) => (
-                  <RecommendationCard key={rec.tier} rec={rec} index={i} />
-                ))}
-              </div>
-              {recommendations.length === 0 && (
-                <p className="text-center text-sm text-muted-foreground py-8">
-                  No matching equipment found for this load. Try adjusting your appliances or backup hours.
-                </p>
-              )}
-            </>
+          {/* Inverter */}
+          {matched?.inverter && (
+            <EquipCard
+              icon={Cpu}
+              title={`${matched.inverter.brand} ${matched.inverter.ratedKva}kVA`}
+              subtitle={matched.inverter.model}
+              highlight
+              specs={[
+                { label: "Power", value: `${(matched.inverter.ratedPowerW / 1000).toFixed(1)}kW` },
+                { label: "Type", value: matched.inverter.type },
+                { label: "MPPT", value: `${matched.inverter.mpptChannels} channels` },
+                { label: "Max PV", value: `${matched.inverter.maxPvInputW}W` },
+                { label: "Efficiency", value: `${matched.inverter.efficiency}%` },
+                { label: "Warranty", value: `${matched.inverter.warranty} yrs` },
+              ]}
+            />
+          )}
+
+          {/* Battery */}
+          {matched?.batteryResult && (
+            <EquipCard
+              icon={Battery}
+              title={`${matched.batteryResult.battery.brand} ${matched.batteryResult.battery.capacityAh}Ah`}
+              subtitle={matched.batteryResult.battery.model}
+              highlight
+              specs={[
+                { label: "Quantity", value: `${matched.batteryResult.count} units` },
+                { label: "Total Energy", value: `${(matched.batteryResult.count * matched.batteryResult.battery.energyKwh).toFixed(1)} kWh` },
+                { label: "Type", value: matched.batteryResult.battery.type.replace("Lithium (", "").replace(")", "") },
+                { label: "DoD", value: `${matched.batteryResult.battery.dod}%` },
+                { label: "Cycles", value: `${matched.batteryResult.battery.cycles.toLocaleString()}` },
+                { label: "Warranty", value: `${matched.batteryResult.battery.warranty} yrs` },
+              ]}
+            />
           )}
         </div>
-      )}
 
-      {/* Catalog views */}
-      {subTab !== "auto-match" && (
-        <>
-          {/* Tier filter */}
-          <div className="flex gap-2">
-            {["all", "Budget", "Mid-Range", "Premium"].map((tier) => (
-              <button
-                key={tier}
-                onClick={() => setTierFilter(tier)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                  tierFilter === tier
-                    ? "bg-primary/10 text-primary border border-primary/20"
-                    : "bg-secondary/50 border border-border text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {tier === "all" ? "All Tiers" : tier}
-              </button>
-            ))}
-          </div>
-
-          {/* Panels */}
-          {subTab === "panels" && (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {filterByTier(SOLAR_PANELS).map((panel) => (
-                <PanelCard
-                  key={panel.id}
-                  panel={panel}
-                  selected={selectedPanel === panel.id}
-                  onSelect={() => handleSelectPanel(panel)}
-                />
-              ))}
-            </div>
-          )}
-
-          {/* Inverters */}
-          {subTab === "inverters" && (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {filterByTier(INVERTERS).map((inverter) => (
-                <InverterCard
-                  key={inverter.id}
-                  inverter={inverter}
-                  selected={selectedInverter === inverter.id}
-                  onSelect={() => setSelectedInverter(inverter.id)}
-                />
-              ))}
-            </div>
-          )}
-
-          {/* Batteries */}
-          {subTab === "batteries" && (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {filterByTier(BATTERIES).map((battery) => (
-                <BatteryCard
-                  key={battery.id}
-                  battery={battery}
-                  selected={selectedBattery === battery.id}
-                  onSelect={() => setSelectedBattery(battery.id)}
-                />
-              ))}
-            </div>
-          )}
-        </>
-      )}
+        {(!matched?.panel || !matched?.inverter || !matched?.batteryResult) && (
+          <p className="text-center text-sm text-muted-foreground py-6">
+            No matching equipment found for current sizing. Try adjusting system parameters.
+          </p>
+        )}
+      </div>
     </div>
   );
 };
