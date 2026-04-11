@@ -2,7 +2,6 @@ import { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Camera, Upload, X, Loader2, CheckCircle2, AlertCircle, Info, Plus, Pencil, Sparkles, Shield, Eye, Zap } from "lucide-react";
 import { Appliance, generateId } from "@/lib/solar-calculations";
-import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
 interface DetectedAppliance {
@@ -61,11 +60,25 @@ const AIApplianceScanner = ({ onAddAppliances, onClose }: Props) => {
   const processImage = useCallback(async (base64: string, mimeType: string) => {
     setScanning(true);
     try {
-      const { data, error } = await supabase.functions.invoke("scan-appliances", {
-        body: { imageBase64: base64, mimeType },
+      // Use fetch directly to handle large payloads properly
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+      
+      const resp = await fetch(`${supabaseUrl}/functions/v1/scan-appliances`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${anonKey}`,
+        },
+        body: JSON.stringify({ imageBase64: base64, mimeType }),
       });
 
-      if (error) throw error;
+      if (!resp.ok) {
+        const errData = await resp.json().catch(() => ({ error: "Scan failed" }));
+        throw new Error(errData.error || `Error ${resp.status}`);
+      }
+
+      const data = await resp.json();
       if (data?.error) throw new Error(data.error);
 
       const appliances = (data.appliances || []).map((a: any) => ({
@@ -111,17 +124,32 @@ const AIApplianceScanner = ({ onAddAppliances, onClose }: Props) => {
 
   const startCamera = useCallback(async () => {
     try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        toast({ title: "Camera not supported", description: "Your browser doesn't support camera access. Please upload an image instead.", variant: "destructive" });
+        return;
+      }
+      // Call getUserMedia directly in gesture handler to preserve context
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } },
+        video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } },
       });
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
       setCameraActive(true);
-    } catch {
-      toast({ title: "Camera access denied", description: "Please allow camera access or upload an image instead.", variant: "destructive" });
+      // Attach stream after state update via setTimeout to ensure video element is rendered
+      setTimeout(() => {
+        if (videoRef.current && streamRef.current) {
+          videoRef.current.srcObject = streamRef.current;
+          videoRef.current.play().catch(() => {});
+        }
+      }, 100);
+    } catch (err: any) {
+      console.error("Camera error:", err);
+      if (err.name === "NotAllowedError") {
+        toast({ title: "Camera access denied", description: "Please allow camera access in your browser settings, or upload an image instead.", variant: "destructive" });
+      } else if (err.name === "NotFoundError") {
+        toast({ title: "No camera found", description: "Please upload an image instead.", variant: "destructive" });
+      } else {
+        toast({ title: "Camera error", description: "Could not access camera. Please upload an image instead.", variant: "destructive" });
+      }
     }
   }, [toast]);
 
