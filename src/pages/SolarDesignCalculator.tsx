@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
-import { Zap, Settings, Cable, LayoutDashboard, Package, PenTool, LogOut, Plus, Trash2, Save, FolderOpen, Loader2 } from "lucide-react";
+import { Zap, Settings, Cable, LayoutDashboard, Package, PenTool, LogOut, Plus, Trash2, Save, FolderOpen, Loader2, Shield } from "lucide-react";
 import { Appliance, SystemConfig, DEFAULT_CONFIG, totalDailyEnergy } from "@/lib/solar-calculations";
 import { capture3DCanvas } from "@/lib/pdf-export";
 import LoadSizing from "@/components/calculator/LoadSizing";
@@ -30,7 +30,7 @@ const SolarDesignCalculator = () => {
   const [appliances, setAppliances] = useState<Appliance[]>([]);
   const [config, setConfig] = useState<SystemConfig>(DEFAULT_CONFIG);
   const [threeDImageDataUrl, setThreeDImageDataUrl] = useState<string | null>(null);
-  const { signOut } = useAuth();
+  const { signOut, isAdmin } = useAuth();
   const {
     projects,
     currentProjectId,
