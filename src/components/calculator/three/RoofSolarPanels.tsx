@@ -8,15 +8,16 @@ interface Props {
   roofPitch: number;
   panelCount: number;
   panelLabel?: string;
+  mountType: "gable" | "flat" | "ground";
 }
 
-/** Find best grid layout for a given count on one slope */
-function findBestGrid(count: number, usableSlant: number, usableDepth: number, gap: number) {
+/** Find best grid layout for a given count */
+function findBestGrid(count: number, usableW: number, usableD: number, gap: number) {
   let bestRows = 1, bestCols = 1;
   for (let r = 1; r <= count; r++) {
     const c = Math.ceil(count / r);
-    const pw = (usableSlant - (r - 1) * gap) / r;
-    const pd = (usableDepth - (c - 1) * gap) / c;
+    const pw = (usableW - (r - 1) * gap) / r;
+    const pd = (usableD - (c - 1) * gap) / c;
     if (pw >= 0.3 && pd >= 0.4 && pw / pd < 1.5 && pw / pd > 0.3) {
       bestRows = r;
       bestCols = c;
@@ -78,6 +79,7 @@ const SolarPanel = ({ panelW, panelD }: { panelW: number; panelD: number }) => (
   </>
 );
 
+// ─── Gable Roof Panels ─────────────────────────────────────────
 interface SlopeGroupProps {
   side: "left" | "right";
   count: number;
@@ -119,18 +121,14 @@ const SlopeGroup = ({ side, count, roofAngle, roofHalfW, wallHeight, usableSlant
       {panels.map(({ row, col }, idx) => {
         const slopePos = slopeStart + row * (panelW + gap) + panelW / 2;
         const zPos = depthStart + col * (panelD + gap) + panelD / 2;
-
         const x = sign * (slopePos * Math.cos(roofAngle));
         const y = wallHeight + roofHalfW * Math.tan(roofAngle) - slopePos * Math.sin(roofAngle) + 0.04;
-
         return (
           <group key={idx} position={[x, y, zPos]} rotation={[0, 0, rotZ]}>
             <SolarPanel panelW={panelW} panelD={panelD} />
           </group>
         );
       })}
-
-      {/* Mounting rails */}
       {[0.15, 0.85].map((fraction, ri) => {
         const slopePos = slopeStart + fraction * totalSlopeUsed;
         const rx = sign * (slopePos * Math.cos(roofAngle));
@@ -148,19 +146,171 @@ const SlopeGroup = ({ side, count, roofAngle, roofHalfW, wallHeight, usableSlant
   );
 };
 
-const RoofSolarPanels = ({ widthM, depthM, wallHeight, roofPitch, panelCount, panelLabel = "" }: Props) => {
+// ─── Flat Roof Panels ───────────────────────────────────────────
+const FlatRoofPanels = ({ widthM, depthM, wallHeight, panelCount, panelLabel }: {
+  widthM: number; depthM: number; wallHeight: number; panelCount: number; panelLabel: string;
+}) => {
+  const tiltAngle = 15 * Math.PI / 180; // 15° tilt for flat roofs
+  const usableW = widthM - 0.6;
+  const usableD = depthM - 0.6;
+  const gap = 0.1;
+  const { rows, cols } = findBestGrid(panelCount, usableW, usableD, gap);
+  const actualCount = Math.min(panelCount, rows * cols);
+
+  const panelW = Math.min(0.9, (usableW - (rows - 1) * gap) / rows);
+  const panelD = Math.min(1.4, (usableD - (cols - 1) * gap) / cols);
+
+  const totalW = rows * panelW + (rows - 1) * gap;
+  const totalD = cols * panelD + (cols - 1) * gap;
+  const startX = -totalW / 2;
+  const startZ = -totalD / 2;
+
+  const roofY = wallHeight + 0.15;
+
+  const panels: { row: number; col: number }[] = [];
+  for (let r = 0; r < rows && panels.length < actualCount; r++) {
+    for (let c = 0; c < cols && panels.length < actualCount; c++) {
+      panels.push({ row: r, col: c });
+    }
+  }
+
+  return (
+    <group>
+      {panels.map(({ row, col }, idx) => {
+        const x = startX + row * (panelW + gap) + panelW / 2;
+        const z = startZ + col * (panelD + gap) + panelD / 2;
+        return (
+          <group key={idx}>
+            {/* Tilt frame / legs */}
+            <mesh position={[x, roofY + 0.15, z - panelD / 2 + 0.1]} castShadow>
+              <boxGeometry args={[0.03, 0.35, 0.03]} />
+              <meshStandardMaterial color="#888" metalness={0.9} roughness={0.2} />
+            </mesh>
+            <mesh position={[x, roofY + 0.05, z + panelD / 2 - 0.1]} castShadow>
+              <boxGeometry args={[0.03, 0.15, 0.03]} />
+              <meshStandardMaterial color="#888" metalness={0.9} roughness={0.2} />
+            </mesh>
+            {/* Panel tilted */}
+            <group position={[x, roofY + 0.3, z]} rotation={[tiltAngle, 0, 0]}>
+              <SolarPanel panelW={panelW} panelD={panelD} />
+            </group>
+          </group>
+        );
+      })}
+
+      {panelLabel && panelCount > 0 && (
+        <Html position={[0, roofY + 0.8, 0]} center distanceFactor={5} style={{ pointerEvents: "none" }}>
+          <div style={{
+            background: "#0ea5e9", color: "#fff", padding: "2px 8px", borderRadius: "4px",
+            fontSize: "10px", fontWeight: 700, fontFamily: "system-ui, sans-serif",
+            whiteSpace: "nowrap", boxShadow: "0 2px 8px #0ea5e988", border: "1px solid rgba(255,255,255,0.2)",
+          }}>
+            ☀️ {panelLabel}
+          </div>
+        </Html>
+      )}
+    </group>
+  );
+};
+
+// ─── Ground Mount Panels ────────────────────────────────────────
+const GroundMountPanels = ({ panelCount, panelLabel }: { panelCount: number; panelLabel: string }) => {
+  const tiltAngle = 20 * Math.PI / 180; // 20° ground tilt
+  const panelW = 0.85;
+  const panelD = 1.3;
+  const gap = 0.15;
+  const frameHeight = 0.8;
+
+  // Arrange in rows
+  const cols = Math.min(panelCount, 6);
+  const rows = Math.ceil(panelCount / cols);
+
+  const totalW = cols * panelW + (cols - 1) * gap;
+  const totalD = rows * (panelD + 0.6); // extra spacing between rows for access
+  const startX = -totalW / 2;
+  const startZ = -totalD / 2;
+
+  let placed = 0;
+  const panels: { x: number; z: number }[] = [];
+  for (let r = 0; r < rows && placed < panelCount; r++) {
+    for (let c = 0; c < cols && placed < panelCount; c++) {
+      panels.push({
+        x: startX + c * (panelW + gap) + panelW / 2,
+        z: startZ + r * (panelD + 0.6) + panelD / 2,
+      });
+      placed++;
+    }
+  }
+
+  return (
+    <group>
+      {panels.map(({ x, z }, idx) => (
+        <group key={idx}>
+          {/* Structural frame */}
+          {/* Front legs (shorter) */}
+          <mesh position={[x - panelW / 3, 0.25, z + panelD / 2 - 0.1]} castShadow>
+            <boxGeometry args={[0.04, 0.5, 0.04]} />
+            <meshStandardMaterial color="#666" metalness={0.85} roughness={0.25} />
+          </mesh>
+          <mesh position={[x + panelW / 3, 0.25, z + panelD / 2 - 0.1]} castShadow>
+            <boxGeometry args={[0.04, 0.5, 0.04]} />
+            <meshStandardMaterial color="#666" metalness={0.85} roughness={0.25} />
+          </mesh>
+          {/* Back legs (taller) */}
+          <mesh position={[x - panelW / 3, frameHeight / 2, z - panelD / 2 + 0.1]} castShadow>
+            <boxGeometry args={[0.04, frameHeight, 0.04]} />
+            <meshStandardMaterial color="#666" metalness={0.85} roughness={0.25} />
+          </mesh>
+          <mesh position={[x + panelW / 3, frameHeight / 2, z - panelD / 2 + 0.1]} castShadow>
+            <boxGeometry args={[0.04, frameHeight, 0.04]} />
+            <meshStandardMaterial color="#666" metalness={0.85} roughness={0.25} />
+          </mesh>
+          {/* Cross bar */}
+          <mesh position={[x, frameHeight * 0.6, z]} rotation={[tiltAngle, 0, 0]} castShadow>
+            <boxGeometry args={[panelW + 0.1, 0.03, 0.03]} />
+            <meshStandardMaterial color="#777" metalness={0.85} roughness={0.25} />
+          </mesh>
+          {/* Panel tilted on frame */}
+          <group position={[x, frameHeight * 0.65, z]} rotation={[tiltAngle, 0, 0]}>
+            <SolarPanel panelW={panelW} panelD={panelD} />
+          </group>
+        </group>
+      ))}
+
+      {panelLabel && panelCount > 0 && (
+        <Html position={[0, frameHeight + 1, 0]} center distanceFactor={5} style={{ pointerEvents: "none" }}>
+          <div style={{
+            background: "#0ea5e9", color: "#fff", padding: "2px 8px", borderRadius: "4px",
+            fontSize: "10px", fontWeight: 700, fontFamily: "system-ui, sans-serif",
+            whiteSpace: "nowrap", boxShadow: "0 2px 8px #0ea5e988", border: "1px solid rgba(255,255,255,0.2)",
+          }}>
+            ☀️ {panelLabel}
+          </div>
+        </Html>
+      )}
+    </group>
+  );
+};
+
+// ─── Main Component ─────────────────────────────────────────────
+const RoofSolarPanels = ({ widthM, depthM, wallHeight, roofPitch, panelCount, panelLabel = "", mountType }: Props) => {
+  if (mountType === "ground") {
+    return <GroundMountPanels panelCount={panelCount} panelLabel={panelLabel} />;
+  }
+
+  if (mountType === "flat") {
+    return <FlatRoofPanels widthM={widthM} depthM={depthM} wallHeight={wallHeight} panelCount={panelCount} panelLabel={panelLabel} />;
+  }
+
+  // Gable roof
   const roofAngle = (roofPitch * Math.PI) / 180;
   const roofHalfW = widthM / 2;
   const roofSlantLength = roofHalfW / Math.cos(roofAngle);
-
   const usableSlant = roofSlantLength - 0.4;
   const usableDepth = depthM - 0.6;
   const gap = 0.06;
 
-  // Calculate max panels that fit on one slope
   const { maxFit: leftMax } = findBestGrid(panelCount, usableSlant, usableDepth, gap);
-
-  // Split panels across slopes if needed
   const leftCount = Math.min(panelCount, leftMax);
   const rightCount = panelCount > leftMax ? panelCount - leftMax : 0;
 
@@ -171,25 +321,15 @@ const RoofSolarPanels = ({ widthM, depthM, wallHeight, roofPitch, panelCount, pa
       <SlopeGroup side="left" count={leftCount} {...commonProps} />
       <SlopeGroup side="right" count={rightCount} {...commonProps} />
 
-      {/* Floating panel label */}
       {panelLabel && panelCount > 0 && (
         <Html
           position={[-(roofHalfW * 0.5), wallHeight + roofHalfW * Math.tan(roofAngle) * 0.7 + 0.5, 0]}
-          center
-          distanceFactor={5}
-          style={{ pointerEvents: "none" }}
+          center distanceFactor={5} style={{ pointerEvents: "none" }}
         >
           <div style={{
-            background: "#0ea5e9",
-            color: "#fff",
-            padding: "2px 8px",
-            borderRadius: "4px",
-            fontSize: "10px",
-            fontWeight: 700,
-            fontFamily: "system-ui, sans-serif",
-            whiteSpace: "nowrap",
-            boxShadow: "0 2px 8px #0ea5e988",
-            border: "1px solid rgba(255,255,255,0.2)",
+            background: "#0ea5e9", color: "#fff", padding: "2px 8px", borderRadius: "4px",
+            fontSize: "10px", fontWeight: 700, fontFamily: "system-ui, sans-serif",
+            whiteSpace: "nowrap", boxShadow: "0 2px 8px #0ea5e988", border: "1px solid rgba(255,255,255,0.2)",
           }}>
             ☀️ {panelLabel}{rightCount > 0 ? ` (${leftCount}L + ${rightCount}R)` : ""}
           </div>

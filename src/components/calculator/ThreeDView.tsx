@@ -1,6 +1,6 @@
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { OrbitControls, ContactShadows, Environment, Html } from "@react-three/drei";
+import { OrbitControls, ContactShadows, Environment } from "@react-three/drei";
 import type { PlacedComponent } from "./VisualDesigner";
 import HouseStructure from "./three/HouseStructure";
 import InteriorComponents from "./three/InteriorComponents";
@@ -29,13 +29,24 @@ interface Props {
   config: SystemConfig;
 }
 
+type MountType = "gable" | "flat" | "ground";
+
+const MOUNT_OPTIONS: { id: MountType; label: string; icon: string }[] = [
+  { id: "gable", label: "Gable Roof", icon: "🏠" },
+  { id: "flat", label: "Flat Roof", icon: "🏢" },
+  { id: "ground", label: "Ground Mount", icon: "⛺" },
+];
+
 const HOUSE_WIDTH = 6;
 const HOUSE_DEPTH = 5;
 const WALL_HEIGHT = 2.8;
 const ROOF_PITCH = 25;
 
 const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDeg, appliances, config }: Props) => {
-  // Calculate actual system from appliances & config
+  // Map incoming roofType to mountType
+  const initialMount: MountType = roofType === "ground" ? "ground" : roofType === "flat" ? "flat" : "gable";
+  const [mountType, setMountType] = useState<MountType>(initialMount);
+
   const dailyWh = totalDailyEnergy(appliances);
   const loadW = totalRunningLoad(appliances);
   const batEnergyWh = batteryEnergyWh(loadW, config.backupHours);
@@ -44,11 +55,9 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
   const inverterW = recommendedInverterW(appliances);
   const batAh = batteryCapacityAh(batEnergyWh, config.voltage, config.batteryType);
 
-  // Determine number of battery units (each unit = one 200Ah battery visual)
   const batteryUnitAh = config.manualBatteryAh || 200;
   const batteryCount = Math.max(1, Math.ceil(batAh / batteryUnitAh));
 
-  // Fallback to component count if no appliances
   const finalPanelCount = appliances.length > 0 ? calcPanelCount : components.filter(c => c.type === "panel" && c.visible).length || 4;
   const finalBatteryCount = appliances.length > 0 ? Math.min(batteryCount, 6) : 1;
   const inverterLabel = appliances.length > 0 ? `${(inverterW / 1000).toFixed(1)}kW` : "";
@@ -57,16 +66,41 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
 
   return (
     <div className="space-y-3">
-      <h3 className="font-display text-lg font-bold text-foreground">🏠 3D House Installation View</h3>
-      <p className="text-xs text-muted-foreground">
-        {appliances.length > 0
-          ? `Calculated: ${finalPanelCount} panels (${(solarW / 1000).toFixed(1)}kW) · ${finalBatteryCount} batteries (${batAh}Ah) · ${(inverterW / 1000).toFixed(1)}kW inverter`
-          : "Add appliances in Load Sizing to see a system tailored to your needs"}
-      </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h3 className="font-display text-lg font-bold text-foreground">
+            {mountType === "ground" ? "⛺" : mountType === "flat" ? "🏢" : "🏠"} 3D Installation View
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            {appliances.length > 0
+              ? `${finalPanelCount} panels (${(solarW / 1000).toFixed(1)}kW) · ${finalBatteryCount} batteries (${batAh}Ah) · ${(inverterW / 1000).toFixed(1)}kW inverter`
+              : "Add appliances in Load Sizing to see calculated system"}
+          </p>
+        </div>
+
+        {/* Mount type selector */}
+        <div className="flex gap-1.5">
+          {MOUNT_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              onClick={() => setMountType(opt.id)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                mountType === opt.id
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "bg-secondary border border-border text-muted-foreground hover:text-foreground hover:border-primary/30"
+              }`}
+            >
+              <span>{opt.icon}</span>
+              <span className="hidden sm:inline">{opt.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="bg-secondary/20 border border-border rounded-xl overflow-hidden h-[350px] sm:h-[450px] md:h-[600px]">
         <Canvas
           shadows
-          camera={{ position: [8, 5, 8], fov: 38 }}
+          camera={{ position: mountType === "ground" ? [10, 6, 10] : [8, 5, 8], fov: 38 }}
           gl={{ antialias: true, alpha: false, toneMapping: 3, preserveDrawingBuffer: true }}
           onCreated={({ gl }) => {
             gl.setClearColor("#0c1a2e");
@@ -92,13 +126,16 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
             />
             <directionalLight position={[-5, 7, 7]} intensity={0.5} color="#b0c4de" />
             <ambientLight intensity={0.3} color="#e8f0ff" />
-            <pointLight position={[0, WALL_HEIGHT * 0.8, 0]} intensity={0.6} color="#fff8e0" distance={6} />
+            {mountType !== "ground" && (
+              <pointLight position={[0, WALL_HEIGHT * 0.8, 0]} intensity={0.6} color="#fff8e0" distance={6} />
+            )}
 
             <HouseStructure
               widthM={HOUSE_WIDTH}
               depthM={HOUSE_DEPTH}
               wallHeight={WALL_HEIGHT}
               roofPitch={ROOF_PITCH}
+              mountType={mountType}
             />
 
             <RoofSolarPanels
@@ -108,23 +145,27 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
               roofPitch={ROOF_PITCH}
               panelCount={finalPanelCount}
               panelLabel={panelLabel}
+              mountType={mountType}
             />
 
-            <InteriorComponents
-              widthM={HOUSE_WIDTH}
-              depthM={HOUSE_DEPTH}
-              wallHeight={WALL_HEIGHT}
-              panelCount={finalPanelCount}
-              batteryCount={finalBatteryCount}
-              inverterLabel={inverterLabel}
-              batteryLabel={batteryLabel}
-            />
-
-            <WiringSystem
-              widthM={HOUSE_WIDTH}
-              depthM={HOUSE_DEPTH}
-              wallHeight={WALL_HEIGHT}
-            />
+            {mountType !== "ground" && (
+              <>
+                <InteriorComponents
+                  widthM={HOUSE_WIDTH}
+                  depthM={HOUSE_DEPTH}
+                  wallHeight={WALL_HEIGHT}
+                  panelCount={finalPanelCount}
+                  batteryCount={finalBatteryCount}
+                  inverterLabel={inverterLabel}
+                  batteryLabel={batteryLabel}
+                />
+                <WiringSystem
+                  widthM={HOUSE_WIDTH}
+                  depthM={HOUSE_DEPTH}
+                  wallHeight={WALL_HEIGHT}
+                />
+              </>
+            )}
 
             <SunIndicator />
 
@@ -150,7 +191,7 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
               maxPolarAngle={Math.PI / 2.05}
               autoRotate
               autoRotateSpeed={0.4}
-              target={[0, WALL_HEIGHT / 2, 0]}
+              target={mountType === "ground" ? [0, 0.5, 0] : [0, WALL_HEIGHT / 2, 0]}
             />
 
             <fog attach="fog" args={["#0c1a2e", 15, 40]} />
