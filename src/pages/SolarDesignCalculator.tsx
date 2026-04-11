@@ -131,7 +131,7 @@ const SolarDesignCalculator = () => {
         </div>
       </header>
 
-      <div className="pb-16">
+      <div className="pb-24">
         <div className="container mx-auto px-4 md:px-8">
           {/* Project selector bar */}
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-4 sm:pt-6 pb-3 sm:pb-4">
