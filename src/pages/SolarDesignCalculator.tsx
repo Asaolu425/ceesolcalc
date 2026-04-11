@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
 import { Zap, Settings, Cable, LayoutDashboard, Package, PenTool, LogOut, Plus, Trash2, Save, FolderOpen, Loader2, Shield } from "lucide-react";
 import { Appliance, SystemConfig, DEFAULT_CONFIG, totalDailyEnergy } from "@/lib/solar-calculations";
 import { capture3DCanvas } from "@/lib/pdf-export";
@@ -111,13 +112,13 @@ const SolarDesignCalculator = () => {
               </span>
             )}
             {isAdmin && (
-              <a
-                href="/admin"
+              <Link
+                to="/admin"
                 className="flex items-center gap-1.5 text-sm text-primary hover:text-primary/80 transition-colors"
               >
                 <Shield className="w-4 h-4" />
                 <span className="hidden sm:inline">Admin</span>
-              </a>
+              </Link>
             )}
             <button
               onClick={() => signOut()}
