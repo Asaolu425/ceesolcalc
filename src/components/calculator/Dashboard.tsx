@@ -325,57 +325,6 @@ const Dashboard = ({ appliances, config, threeDImageDataUrl }: Props) => {
           </div>
         </div>
 
-        {/* ─── Cost Estimator ────────────────────────────────── */}
-        <div>
-          <h5 className="font-display font-semibold text-foreground mb-3 flex items-center gap-2">
-            💰 Solar System Cost Estimator
-          </h5>
-          <div className="space-y-2">
-            {[
-              { label: `Solar Panels (${numPanels} × ${config.panelWattage}W)`, cost: panelsCost },
-              { label: `Inverter (${(invW / 1000).toFixed(1)}kW)`, cost: inverterCost },
-              { label: `Battery (${batteryUnits} × ${matchedBattery?.capacityAh || 200}Ah)`, cost: batteryCost },
-              { label: "Accessories & Wiring", cost: accessoriesCost },
-              { label: "Installation Cost", cost: installationCost },
-            ].map(item => (
-              <div key={item.label} className="flex items-center justify-between py-2 px-3 bg-secondary/20 rounded-lg text-sm">
-                <span className="text-muted-foreground">{item.label}</span>
-                <span className="font-medium text-foreground">{naira(item.cost)}</span>
-              </div>
-            ))}
-            <div className="flex items-center justify-between py-3 px-4 bg-primary/10 border border-primary/20 rounded-xl text-sm">
-              <span className="font-bold text-foreground">Total Estimated Cost</span>
-              <span className="font-display text-xl font-bold text-primary">{naira(totalCost)}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* ─── Solar Savings Calculator ─────────────────────── */}
-        <div>
-          <h5 className="font-display font-semibold text-foreground mb-3 flex items-center gap-2">
-            📊 Solar Savings Calculator
-          </h5>
-          <div className="grid sm:grid-cols-3 gap-3">
-            <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-4 text-center">
-              <Fuel className="w-5 h-5 text-destructive mx-auto mb-1" />
-              <p className="text-[10px] text-destructive/70 uppercase tracking-wider">Monthly Generator Cost</p>
-              <p className="font-display text-xl font-bold text-destructive">{naira(Math.round(monthlyFuelCost))}</p>
-              <p className="text-[10px] text-muted-foreground">{(monthlyKwh * dieselLitersPerKwh).toFixed(0)}L diesel/month</p>
-            </div>
-            <div className="bg-primary/10 border border-primary/20 rounded-xl p-4 text-center">
-              <TrendingUp className="w-5 h-5 text-primary mx-auto mb-1" />
-              <p className="text-[10px] text-primary/70 uppercase tracking-wider">Monthly Solar Savings</p>
-              <p className="font-display text-xl font-bold text-primary">{naira(Math.round(monthlySavings))}</p>
-              <p className="text-[10px] text-muted-foreground">{naira(Math.round(monthlySavings * 12))}/year</p>
-            </div>
-            <div className="bg-accent/10 border border-accent/20 rounded-xl p-4 text-center">
-              <Clock className="w-5 h-5 text-accent mx-auto mb-1" />
-              <p className="text-[10px] text-accent/70 uppercase tracking-wider">Return on Investment</p>
-              <p className="font-display text-xl font-bold text-accent">{roiYears} years</p>
-              <p className="text-[10px] text-muted-foreground">{roiMonths} months payback</p>
-            </div>
-          </div>
-        </div>
 
         {/* Charts */}
         <div>
