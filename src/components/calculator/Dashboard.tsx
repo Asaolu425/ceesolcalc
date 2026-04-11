@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Appliance, SystemConfig, totalRunningLoad, totalSurgeLoad, hasMotorLoads, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, batteryStorageKwh, backupTime, solarSizeRequired, panelsRequired, solarDailyProduction, solarRechargeTime, getSystemWarnings, generateHourlyConsumption, generateMonthlyConsumption } from "@/lib/solar-calculations";
-import { SOLAR_PANELS, INVERTERS, BATTERIES, autoMatchSystem } from "@/lib/solar-equipment";
-import { AlertTriangle, AlertCircle, CheckCircle2, Cpu, Battery, Sun, Zap, Download, FileText, Fuel, TrendingUp, Clock, FileDown } from "lucide-react";
+import { autoMatchSystem } from "@/lib/solar-equipment";
+import { AlertTriangle, AlertCircle, CheckCircle2, Cpu, Battery, Sun, Zap, Download, FileText, Clock, FileDown } from "lucide-react";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, AreaChart, Area, CartesianGrid } from "recharts";
 import html2canvas from "html2canvas";
 import { useRef } from "react";
@@ -27,30 +27,8 @@ const chartTooltipStyle = {
 };
 const axisTick = { fontSize: 11, fill: "hsl(160 5% 50%)" };
 
-// Use real prices from equipment catalog
-function estimatePanelPrice(watts: number, tier: string): number {
-  const match = SOLAR_PANELS.find(p => p.tier === tier && p.watts === watts);
-  if (match) return match.priceNaira;
-  // Fallback to closest tier match
-  const tierPanels = SOLAR_PANELS.filter(p => p.tier === tier);
-  if (tierPanels.length) return tierPanels[0].priceNaira;
-  return 140_000;
-}
-
-function estimateInverterPrice(kva: number, tier: string): number {
-  const match = INVERTERS.find(i => i.tier === tier && i.ratedKva >= kva);
-  if (match) return match.priceNaira;
-  const tierInvs = INVERTERS.filter(i => i.tier === tier).sort((a, b) => b.ratedKva - a.ratedKva);
-  if (tierInvs.length) return tierInvs[0].priceNaira;
-  return 530_000;
-}
-
-function estimateBatteryPrice(bat: typeof BATTERIES[0]): number {
-  return bat.priceNaira;
-}
-
-// Format Naira
-const naira = (n: number) => `₦${n.toLocaleString()}`;
+// Format number
+const fmt = (n: number) => n.toLocaleString();
 
 const Dashboard = ({ appliances, config, threeDImageDataUrl }: Props) => {
   const dashRef = useRef<HTMLDivElement>(null);
@@ -77,34 +55,8 @@ const Dashboard = ({ appliances, config, threeDImageDataUrl }: Props) => {
   const backupHours = Math.floor(backupH);
   const backupMinutes = Math.round((backupH % 1) * 60);
 
-  // ─── Cost Estimator (uses same autoMatchSystem as Equipment tab) ───
-  const recommendations = autoMatchSystem(load, daily, config.backupHours, config.peakSunHours);
-  // Pick the mid-range recommendation, fallback to first available
-  const bestRec = recommendations.find(r => r.tier === "Mid-Range") || recommendations[0];
 
-  const matchedPanel = bestRec?.panel || SOLAR_PANELS.find(p => p.watts === config.panelWattage) || SOLAR_PANELS[4];
-  const matchedInverter = bestRec?.inverter || INVERTERS[5];
-  const matchedBattery = bestRec?.battery || BATTERIES[5];
 
-  const panelUnitPrice = matchedPanel.priceNaira;
-  const panelsCost = panelUnitPrice * numPanels;
-  const inverterCost = matchedInverter.priceNaira;
-  const batteryUnits = bestRec?.batteryCount || Math.max(1, Math.ceil(batAh / (matchedBattery.capacityAh || 200)));
-  const batteryUnitPrice = matchedBattery.priceNaira;
-  const batteryCost = batteryUnitPrice * batteryUnits;
-  const accessoriesCost = Math.round((panelsCost + inverterCost + batteryCost) * 0.08);
-  const installationCost = Math.round((panelsCost + inverterCost + batteryCost) * 0.12);
-  const totalCost = panelsCost + inverterCost + batteryCost + accessoriesCost + installationCost;
-
-  // ─── Savings Calculator ────────────────────────────────────
-  const dieselLitersPerKwh = 0.4;
-  const dieselPricePerLiter = 1200;
-  const monthlyKwh = dailyKwh * 30;
-  const monthlyFuelCost = monthlyKwh * dieselLitersPerKwh * dieselPricePerLiter;
-  const monthlySolarCost = 0;
-  const monthlySavings = monthlyFuelCost - monthlySolarCost;
-  const roiMonths = monthlySavings > 0 ? Math.ceil(totalCost / monthlySavings) : 0;
-  const roiYears = (roiMonths / 12).toFixed(1);
 
   // Chart data
   const energyBreakdown = appliances
