@@ -170,29 +170,24 @@ const RecommendationCard = ({ rec, index }: { rec: SystemRecommendation; index: 
           <p className="text-[10px] text-muted-foreground">Solar</p>
           <p className="font-display text-sm font-bold text-foreground">{rec.totalSolarW}W</p>
           <p className="text-[10px] text-muted-foreground">{rec.panelCount}× {rec.panel.watts}W</p>
-          <p className="text-[10px] text-primary font-medium">{formatNaira(rec.panelCount * rec.panel.priceNaira)}</p>
+          
         </div>
         <div className="text-center">
           <Cpu className="w-4 h-4 text-primary mx-auto mb-1" />
           <p className="text-[10px] text-muted-foreground">Inverter</p>
           <p className="font-display text-sm font-bold text-foreground">{(rec.inverter.ratedPowerW / 1000).toFixed(1)}kW</p>
           <p className="text-[10px] text-muted-foreground">{rec.inverter.type}</p>
-          <p className="text-[10px] text-primary font-medium">{formatNaira(rec.inverter.priceNaira)}</p>
+          
         </div>
         <div className="text-center">
           <Battery className="w-4 h-4 text-primary mx-auto mb-1" />
           <p className="text-[10px] text-muted-foreground">Battery</p>
           <p className="font-display text-sm font-bold text-foreground">{rec.totalStorageKwh}kWh</p>
           <p className="text-[10px] text-muted-foreground">{rec.batteryCount}× {rec.battery.energyKwh}kWh</p>
-          <p className="text-[10px] text-primary font-medium">{formatNaira(rec.batteryCount * rec.battery.priceNaira)}</p>
+          
         </div>
       </div>
 
-      {/* Total cost */}
-      <div className="bg-primary/5 border border-primary/20 rounded-lg px-3 py-2 mb-3 text-center">
-        <p className="text-[10px] text-muted-foreground">Estimated Total (equipment only)</p>
-        <p className="font-display text-lg font-bold text-primary">{formatNaira(rec.totalCostNaira)}</p>
-      </div>
 
       <button
         onClick={() => setExpanded(!expanded)}
