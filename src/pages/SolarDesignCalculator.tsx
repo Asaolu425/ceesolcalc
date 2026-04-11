@@ -97,7 +97,7 @@ const SolarDesignCalculator = () => {
   const dailyKwh = totalDailyEnergy(appliances) / 1000;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background overflow-x-hidden">
       {/* Header */}
       <header className="border-b border-border bg-card/80 backdrop-blur-md sticky top-0 z-50">
         <div className="container mx-auto px-4 md:px-8 flex items-center justify-between h-16">
@@ -131,7 +131,7 @@ const SolarDesignCalculator = () => {
         </div>
       </header>
 
-      <div className="pb-16">
+      <div className="pb-24">
         <div className="container mx-auto px-4 md:px-8">
           {/* Project selector bar */}
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-4 sm:pt-6 pb-3 sm:pb-4">
@@ -196,20 +196,19 @@ const SolarDesignCalculator = () => {
               </motion.div>
 
               {/* Tab navigation */}
-              <div className="grid grid-cols-3 sm:flex sm:flex-wrap sm:justify-center gap-1.5 sm:gap-2 mb-6 sm:mb-8">
+              <div className="flex overflow-x-auto gap-1.5 sm:gap-2 mb-6 sm:mb-8 sm:flex-wrap sm:justify-center pb-1 -mx-1 px-1 scrollbar-hide">
                 {tabs.map((tab) => (
                   <button
                     key={tab.id}
                     onClick={() => handleTabChange(tab.id)}
-                    className={`flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 px-2 sm:px-4 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all ${
+                    className={`flex items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap shrink-0 ${
                       activeTab === tab.id
                         ? "bg-gradient-solar text-primary-foreground shadow-md"
                         : "bg-card border border-border text-muted-foreground hover:text-foreground hover:border-primary/30"
                     }`}
                   >
                     <tab.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                    <span className="hidden sm:inline">{tab.label}</span>
-                    <span className="sm:hidden text-[11px]">{tab.label.split(" ")[0]}</span>
+                    <span className="text-[11px] sm:text-sm">{tab.label.split(" ")[0]}</span>
                   </button>
                 ))}
               </div>

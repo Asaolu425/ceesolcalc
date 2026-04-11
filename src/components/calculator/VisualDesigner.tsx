@@ -1097,27 +1097,27 @@ const VisualDesigner = ({ appliances, config }: Props) => {
   ];
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 overflow-x-hidden">
       {/* Header bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <input
             value={projectMeta.name}
             onChange={e => setProjectMeta(p => ({ ...p, name: e.target.value }))}
-            className="bg-transparent border-b border-border text-foreground font-display text-lg font-bold focus:outline-none focus:border-primary w-48"
+            className="bg-transparent border-b border-border text-foreground font-display text-base sm:text-lg font-bold focus:outline-none focus:border-primary min-w-0 flex-1 sm:flex-none sm:w-48"
           />
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 shrink-0">
             <TBtn icon={Save} label="Save" onClick={saveProject} disabled={saving} />
             <TBtn icon={FolderOpen} label="Load" onClick={loadProjects} />
             <TBtn icon={Share2} label="Share" onClick={copyShareLink} />
             <TBtn icon={FileText} label="Project Info" active={showProjectPanel} onClick={() => setShowProjectPanel(p => !p)} />
           </div>
         </div>
-        <div className="flex items-center gap-2 text-sm">
-          <span className="bg-secondary/50 border border-border rounded-lg px-3 py-1.5">
+        <div className="flex items-center gap-2 text-xs sm:text-sm">
+          <span className="bg-secondary/50 border border-border rounded-lg px-2 sm:px-3 py-1 sm:py-1.5">
             Panels: <span className="font-semibold text-foreground">{panelCount}</span>
           </span>
-          <span className="bg-primary/10 border border-primary/20 rounded-lg px-3 py-1.5">
+          <span className="bg-primary/10 border border-primary/20 rounded-lg px-2 sm:px-3 py-1 sm:py-1.5">
             Total: <span className="font-semibold text-primary">{(totalWatts / 1000).toFixed(1)} kWp</span>
           </span>
         </div>
@@ -1173,19 +1173,19 @@ const VisualDesigner = ({ appliances, config }: Props) => {
       </AnimatePresence>
 
       {/* View tabs */}
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
         {([
           { id: "canvas" as const, icon: Layers, label: "Canvas" },
           { id: "bom" as const, icon: List, label: "BOM" },
           { id: "schematic" as const, icon: CircuitBoard, label: "Schematic" },
-          { id: "presentation" as const, icon: Presentation, label: "Client View" },
-          { id: "3d" as const, icon: Box, label: "3D View" },
+          { id: "presentation" as const, icon: Presentation, label: "Client" },
+          { id: "3d" as const, icon: Box, label: "3D" },
         ]).map(tab => (
           <button key={tab.id} onClick={() => setView(tab.id)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-[10px] sm:text-xs font-medium transition-all whitespace-nowrap shrink-0 ${
               view === tab.id ? "bg-primary/15 text-primary border border-primary/30" : "text-muted-foreground hover:text-foreground bg-secondary/30 border border-border"
             }`}>
-            <tab.icon className="w-3.5 h-3.5" />{tab.label}
+            <tab.icon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />{tab.label}
           </button>
         ))}
       </div>
@@ -1204,73 +1204,71 @@ const VisualDesigner = ({ appliances, config }: Props) => {
       {view === "canvas" && (
         <>
           {/* Roof config */}
-          <div className="flex flex-wrap gap-3 items-end">
+          <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-2 sm:gap-3 items-end">
             <div>
               <label className="text-[10px] text-muted-foreground mb-1 block">Roof Type</label>
               <select value={roof.type} onChange={e => setRoof({ ...roof, type: e.target.value as RoofType })}
-                className="bg-secondary border border-border rounded-lg px-2 py-1 text-xs text-foreground">
+                className="bg-secondary border border-border rounded-lg px-2 py-1 text-xs text-foreground w-full">
                 {Object.entries(ROOF_PRESETS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
               </select>
             </div>
             <div>
-              <label className="text-[10px] text-muted-foreground mb-1 block">Width (m)</label>
+              <label className="text-[10px] text-muted-foreground mb-1 block">Width</label>
               <input type="number" min={3} max={30} step={0.5} value={roof.widthM}
                 onChange={e => setRoof({ ...roof, widthM: +e.target.value })}
-                className="bg-secondary border border-border rounded-lg px-2 py-1 text-xs text-foreground w-16" />
+                className="bg-secondary border border-border rounded-lg px-2 py-1 text-xs text-foreground w-full" />
             </div>
             <div>
-              <label className="text-[10px] text-muted-foreground mb-1 block">Height (m)</label>
+              <label className="text-[10px] text-muted-foreground mb-1 block">Height</label>
               <input type="number" min={2} max={20} step={0.5} value={roof.heightM}
                 onChange={e => setRoof({ ...roof, heightM: +e.target.value })}
-                className="bg-secondary border border-border rounded-lg px-2 py-1 text-xs text-foreground w-16" />
+                className="bg-secondary border border-border rounded-lg px-2 py-1 text-xs text-foreground w-full" />
             </div>
-            <button onClick={autoFillPanels} className="flex items-center gap-1 bg-primary/10 border border-primary/20 text-primary rounded-lg px-2 py-1 text-xs font-medium hover:bg-primary/20">
-              <Grid3X3 className="w-3 h-3" /> Auto-Fill Panels
+            <button onClick={autoFillPanels} className="flex items-center justify-center gap-1 bg-primary/10 border border-primary/20 text-primary rounded-lg px-2 py-1 text-[10px] sm:text-xs font-medium hover:bg-primary/20">
+              <Grid3X3 className="w-3 h-3" /> Auto-Fill
             </button>
             <button onClick={generateDesign} disabled={appliances.length === 0}
-              className="flex items-center gap-1 bg-accent/10 border border-accent/20 text-accent-foreground rounded-lg px-2 py-1 text-xs font-medium hover:bg-accent/20 disabled:opacity-40">
-              <RefreshCw className="w-3 h-3" /> Regenerate Design
+              className="flex items-center justify-center gap-1 bg-accent/10 border border-accent/20 text-accent-foreground rounded-lg px-2 py-1 text-[10px] sm:text-xs font-medium hover:bg-accent/20 disabled:opacity-40">
+              <RefreshCw className="w-3 h-3" /> Regen
             </button>
-            <button onClick={clearAll} className="flex items-center gap-1 bg-destructive/10 border border-destructive/20 text-destructive rounded-lg px-2 py-1 text-xs font-medium hover:bg-destructive/20">
+            <button onClick={clearAll} className="flex items-center justify-center gap-1 bg-destructive/10 border border-destructive/20 text-destructive rounded-lg px-2 py-1 text-[10px] sm:text-xs font-medium hover:bg-destructive/20">
               <Trash2 className="w-3 h-3" /> Clear
             </button>
           </div>
 
           {/* Toolbar */}
-          <div className="flex flex-wrap items-center gap-1 bg-secondary/30 border border-border rounded-xl p-1">
+          <div className="flex items-center gap-1 bg-secondary/30 border border-border rounded-xl p-1 overflow-x-auto scrollbar-hide">
             <TBtn icon={MousePointer2} label="Select" active={tool === "select"} onClick={() => setTool("select")} />
             <TBtn icon={Hand} label="Pan" active={tool === "pan"} onClick={() => setTool("pan")} />
             <TBtn icon={Move} label="Resize" active={tool === "resize"} onClick={() => setTool("resize")} />
             <Sep />
             <TBtn icon={ZoomOut} label="Zoom Out" onClick={() => setZoom(z => Math.max(MIN_ZOOM, z * 0.9))} />
-            <span className="text-[10px] text-muted-foreground font-mono w-10 text-center">{(zoom * 100).toFixed(0)}%</span>
+            <span className="text-[10px] text-muted-foreground font-mono w-8 text-center shrink-0">{(zoom * 100).toFixed(0)}%</span>
             <TBtn icon={ZoomIn} label="Zoom In" onClick={() => setZoom(z => Math.min(MAX_ZOOM, z * 1.1))} />
             <TBtn icon={Maximize2} label="Reset" onClick={resetView} />
             <Sep />
             <TBtn icon={Grid3X3} label="Grid" active={showGrid} onClick={() => setShowGrid(g => !g)} />
-            <TBtn icon={showGrid ? Eye : EyeOff} label="Snap" active={gridSnap} onClick={() => setGridSnap(g => !g)} />
             <TBtn icon={Cable} label="Wiring" active={showWiring} onClick={() => setShowWiring(w => !w)} />
             <Sep />
             <TBtn icon={RotateCcw} label="Rotate" onClick={rotateSelected} disabled={!selectedId} />
-            <TBtn icon={Copy} label="Duplicate" onClick={duplicateSelected} disabled={!selectedId} />
-            <TBtn icon={selectedComp?.locked ? Unlock : Lock} label="Lock" onClick={toggleLock} disabled={!selectedId} />
-            <TBtn icon={Trash2} label="Delete" onClick={deleteSelected} disabled={!selectedId} />
+            <TBtn icon={Copy} label="Dup" onClick={duplicateSelected} disabled={!selectedId} />
+            <TBtn icon={Trash2} label="Del" onClick={deleteSelected} disabled={!selectedId} />
             <Sep />
-            <TBtn icon={Download} label="Export PNG" onClick={exportPNG} />
-            <div className="ml-auto">
-              <TBtn icon={Layers} label="Palette" active={showPalette} onClick={() => setShowPalette(p => !p)} />
-            </div>
+            <TBtn icon={Download} label="PNG" onClick={exportPNG} />
+            <TBtn icon={Layers} label="Palette" active={showPalette} onClick={() => setShowPalette(p => !p)} />
           </div>
 
           {/* Canvas + Palette */}
-          <div className="flex gap-3" style={{ height: "calc(100vh - 320px)", minHeight: "400px" }}>
+          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3" style={{ height: "calc(100vh - 340px)", minHeight: "350px" }}>
             {/* Palette */}
             {showPalette && (
               <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}
-                className="w-56 shrink-0 overflow-y-auto pr-1 space-y-1 h-full">
-                {paletteCategories.map(cat => (
-                  <PaletteSection key={cat.key} label={cat.label} items={cat.items} onAdd={addComponent} />
-                ))}
+                className="sm:w-56 shrink-0 overflow-x-auto sm:overflow-x-hidden overflow-y-auto sm:pr-1 h-auto max-h-32 sm:max-h-none sm:h-full">
+                <div className="flex sm:flex-col gap-1 sm:space-y-1 min-w-max sm:min-w-0">
+                  {paletteCategories.map(cat => (
+                    <PaletteSection key={cat.key} label={cat.label} items={cat.items} onAdd={addComponent} />
+                  ))}
+                </div>
               </motion.div>
             )}
 
