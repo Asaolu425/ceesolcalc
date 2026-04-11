@@ -156,21 +156,21 @@ const Dashboard = ({ appliances, config, threeDImageDataUrl }: Props) => {
         </h4>
 
         {/* Key metrics */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
           {[
             { icon: Zap, label: "Total Load", value: `${load.toLocaleString()} W` },
             { icon: Zap, label: "Daily Energy", value: `${Math.round(dailyKwh)} kWh` },
             { icon: Cpu, label: "Inverter", value: `${(invW / 1000).toFixed(1)} kW`, sub: `${invKva} kVA` },
-            { icon: Battery, label: "Battery", value: `${batAh} Ah`, sub: `${config.voltage}V ${config.batteryType}` },
-            { icon: Sun, label: "Solar Array", value: `${actualSolarW.toLocaleString()} W`, sub: `${numPanels} × ${config.panelWattage}W` },
-            { icon: Clock, label: "Backup Time", value: `${backupHours}h ${backupMinutes}m` },
-            { icon: Sun, label: "Charge Time", value: `${rechargeH} hrs`, sub: "Solar → Battery" },
+            { icon: Battery, label: "Battery", value: `${batAh} Ah`, sub: `${config.voltage}V` },
+            { icon: Sun, label: "Solar Array", value: `${actualSolarW.toLocaleString()} W`, sub: `${numPanels}×${config.panelWattage}W` },
+            { icon: Clock, label: "Backup", value: `${backupHours}h ${backupMinutes}m` },
+            { icon: Sun, label: "Charge", value: `${rechargeH} hrs`, sub: "Solar→Battery" },
           ].map(m => (
-            <div key={m.label} className="bg-secondary/50 border border-border rounded-lg p-3 text-center">
-              <m.icon className="w-4 h-4 text-primary mx-auto mb-1" />
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{m.label}</p>
-              <p className="font-display text-lg font-bold text-foreground">{m.value}</p>
-              {m.sub && <p className="text-[10px] text-muted-foreground">{m.sub}</p>}
+            <div key={m.label} className="bg-secondary/50 border border-border rounded-lg p-2 sm:p-3 text-center">
+              <m.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary mx-auto mb-1" />
+              <p className="text-[9px] sm:text-[10px] text-muted-foreground uppercase tracking-wider">{m.label}</p>
+              <p className="font-display text-sm sm:text-lg font-bold text-foreground">{m.value}</p>
+              {m.sub && <p className="text-[9px] sm:text-[10px] text-muted-foreground">{m.sub}</p>}
             </div>
           ))}
         </div>
