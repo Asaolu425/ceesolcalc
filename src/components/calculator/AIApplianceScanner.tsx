@@ -2,7 +2,6 @@ import { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Camera, Upload, X, Loader2, CheckCircle2, AlertCircle, Info, Plus, Pencil, Sparkles, Shield, Eye, Zap } from "lucide-react";
 import { Appliance, generateId } from "@/lib/solar-calculations";
-import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
 interface DetectedAppliance {
