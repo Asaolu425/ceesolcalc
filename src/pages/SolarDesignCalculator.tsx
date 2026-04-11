@@ -20,7 +20,7 @@ const tabs = [
   { id: "system", label: "System Sizing", icon: Settings },
   { id: "equipment", label: "Equipment", icon: Package },
   { id: "designer", label: "Designer", icon: PenTool },
-  { id: "cable-roi", label: "Cable & ROI", icon: Cable },
+  { id: "cable-roi", label: "Cable Sizing", icon: Cable },
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
 ] as const;
 

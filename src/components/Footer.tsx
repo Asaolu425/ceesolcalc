@@ -62,7 +62,7 @@ const Footer = () => {
                 { label: "Home", href: "#home" },
                 { label: "Features", href: "#ceesol" },
                 { label: "How It Works", href: "#how-it-works" },
-                { label: "Pricing", href: "#pricing" },
+                
                 { label: "Testimonials", href: "#testimonials" },
                 { label: "Contact", href: "#contact" },
               ].map((link) => (

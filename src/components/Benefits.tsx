@@ -1,13 +1,13 @@
 import { motion } from "framer-motion";
-import { DollarSign, Leaf, TrendingUp, Shield, Zap, Clock } from "lucide-react";
+import { Leaf, Shield, Zap, Clock, Sun, Wrench } from "lucide-react";
 
 const benefits = [
   {
-    icon: DollarSign,
-    title: "Slash Your Bills",
-    description: "Reduce electricity costs by up to 70% with a properly sized solar system.",
-    stat: "70%",
-    statLabel: "cost reduction",
+    icon: Zap,
+    title: "Reliable Power",
+    description: "Enjoy consistent, uninterrupted electricity with a properly designed solar system.",
+    stat: "24/7",
+    statLabel: "power supply",
   },
   {
     icon: Leaf,
@@ -17,32 +17,32 @@ const benefits = [
     statLabel: "CO₂ offset/yr",
   },
   {
-    icon: TrendingUp,
-    title: "Increase Property Value",
-    description: "Homes with solar sell faster and at a premium compared to non-solar properties.",
-    stat: "4.1%",
-    statLabel: "value increase",
-  },
-  {
     icon: Shield,
     title: "Energy Independence",
-    description: "Protect yourself from rising energy costs and grid instability.",
+    description: "Free yourself from grid instability and unpredictable power outages.",
     stat: "25yr",
     statLabel: "panel warranty",
   },
   {
-    icon: Zap,
-    title: "Government Incentives",
-    description: "Take advantage of tax credits, rebates, and renewable energy certificates.",
-    stat: "30%",
-    statLabel: "tax credit",
+    icon: Sun,
+    title: "Abundant Solar Resource",
+    description: "Nigeria receives excellent solar irradiance — ideal for solar energy generation year-round.",
+    stat: "5.5h",
+    statLabel: "avg peak sun",
+  },
+  {
+    icon: Wrench,
+    title: "Low Maintenance",
+    description: "Solar systems require minimal upkeep compared to generators — no fuel, no noise.",
+    stat: "95%",
+    statLabel: "less maintenance",
   },
   {
     icon: Clock,
-    title: "Quick ROI",
-    description: "Most systems pay for themselves within 5-7 years, then generate free electricity.",
-    stat: "5-7yr",
-    statLabel: "payback period",
+    title: "Long Lifespan",
+    description: "Modern solar panels and lithium batteries are built to last decades with reliable performance.",
+    stat: "25yr+",
+    statLabel: "system life",
   },
 ];
 
@@ -62,7 +62,7 @@ const Benefits = () => {
             Benefits of <span className="text-gradient-solar">Solar Energy</span>
           </h2>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Switching to solar isn't just good for the planet — it's a smart financial decision
+            Switching to solar means reliable power, energy freedom, and a greener future
           </p>
         </motion.div>
 

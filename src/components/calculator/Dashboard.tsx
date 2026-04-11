@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Appliance, SystemConfig, totalRunningLoad, totalSurgeLoad, hasMotorLoads, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, batteryStorageKwh, backupTime, solarSizeRequired, panelsRequired, solarDailyProduction, solarRechargeTime, getSystemWarnings, generateHourlyConsumption, generateMonthlyConsumption } from "@/lib/solar-calculations";
-import { SOLAR_PANELS, INVERTERS, BATTERIES, autoMatchSystem } from "@/lib/solar-equipment";
-import { AlertTriangle, AlertCircle, CheckCircle2, Cpu, Battery, Sun, Zap, Download, FileText, Fuel, TrendingUp, Clock, FileDown } from "lucide-react";
+import { autoMatchSystem } from "@/lib/solar-equipment";
+import { AlertTriangle, AlertCircle, CheckCircle2, Cpu, Battery, Sun, Zap, Download, FileText, Clock, FileDown } from "lucide-react";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, AreaChart, Area, CartesianGrid } from "recharts";
 import html2canvas from "html2canvas";
 import { useRef } from "react";
@@ -27,30 +27,8 @@ const chartTooltipStyle = {
 };
 const axisTick = { fontSize: 11, fill: "hsl(160 5% 50%)" };
 
-// Use real prices from equipment catalog
-function estimatePanelPrice(watts: number, tier: string): number {
-  const match = SOLAR_PANELS.find(p => p.tier === tier && p.watts === watts);
-  if (match) return match.priceNaira;
-  // Fallback to closest tier match
-  const tierPanels = SOLAR_PANELS.filter(p => p.tier === tier);
-  if (tierPanels.length) return tierPanels[0].priceNaira;
-  return 140_000;
-}
-
-function estimateInverterPrice(kva: number, tier: string): number {
-  const match = INVERTERS.find(i => i.tier === tier && i.ratedKva >= kva);
-  if (match) return match.priceNaira;
-  const tierInvs = INVERTERS.filter(i => i.tier === tier).sort((a, b) => b.ratedKva - a.ratedKva);
-  if (tierInvs.length) return tierInvs[0].priceNaira;
-  return 530_000;
-}
-
-function estimateBatteryPrice(bat: typeof BATTERIES[0]): number {
-  return bat.priceNaira;
-}
-
-// Format Naira
-const naira = (n: number) => `₦${n.toLocaleString()}`;
+// Format number
+const fmt = (n: number) => n.toLocaleString();
 
 const Dashboard = ({ appliances, config, threeDImageDataUrl }: Props) => {
   const dashRef = useRef<HTMLDivElement>(null);
@@ -77,34 +55,8 @@ const Dashboard = ({ appliances, config, threeDImageDataUrl }: Props) => {
   const backupHours = Math.floor(backupH);
   const backupMinutes = Math.round((backupH % 1) * 60);
 
-  // ─── Cost Estimator (uses same autoMatchSystem as Equipment tab) ───
-  const recommendations = autoMatchSystem(load, daily, config.backupHours, config.peakSunHours);
-  // Pick the mid-range recommendation, fallback to first available
-  const bestRec = recommendations.find(r => r.tier === "Mid-Range") || recommendations[0];
 
-  const matchedPanel = bestRec?.panel || SOLAR_PANELS.find(p => p.watts === config.panelWattage) || SOLAR_PANELS[4];
-  const matchedInverter = bestRec?.inverter || INVERTERS[5];
-  const matchedBattery = bestRec?.battery || BATTERIES[5];
 
-  const panelUnitPrice = matchedPanel.priceNaira;
-  const panelsCost = panelUnitPrice * numPanels;
-  const inverterCost = matchedInverter.priceNaira;
-  const batteryUnits = bestRec?.batteryCount || Math.max(1, Math.ceil(batAh / (matchedBattery.capacityAh || 200)));
-  const batteryUnitPrice = matchedBattery.priceNaira;
-  const batteryCost = batteryUnitPrice * batteryUnits;
-  const accessoriesCost = Math.round((panelsCost + inverterCost + batteryCost) * 0.08);
-  const installationCost = Math.round((panelsCost + inverterCost + batteryCost) * 0.12);
-  const totalCost = panelsCost + inverterCost + batteryCost + accessoriesCost + installationCost;
-
-  // ─── Savings Calculator ────────────────────────────────────
-  const dieselLitersPerKwh = 0.4;
-  const dieselPricePerLiter = 1200;
-  const monthlyKwh = dailyKwh * 30;
-  const monthlyFuelCost = monthlyKwh * dieselLitersPerKwh * dieselPricePerLiter;
-  const monthlySolarCost = 0;
-  const monthlySavings = monthlyFuelCost - monthlySolarCost;
-  const roiMonths = monthlySavings > 0 ? Math.ceil(totalCost / monthlySavings) : 0;
-  const roiYears = (roiMonths / 12).toFixed(1);
 
   // Chart data
   const energyBreakdown = appliances
@@ -373,57 +325,6 @@ const Dashboard = ({ appliances, config, threeDImageDataUrl }: Props) => {
           </div>
         </div>
 
-        {/* ─── Cost Estimator ────────────────────────────────── */}
-        <div>
-          <h5 className="font-display font-semibold text-foreground mb-3 flex items-center gap-2">
-            💰 Solar System Cost Estimator
-          </h5>
-          <div className="space-y-2">
-            {[
-              { label: `Solar Panels (${numPanels} × ${config.panelWattage}W)`, cost: panelsCost },
-              { label: `Inverter (${(invW / 1000).toFixed(1)}kW)`, cost: inverterCost },
-              { label: `Battery (${batteryUnits} × ${matchedBattery?.capacityAh || 200}Ah)`, cost: batteryCost },
-              { label: "Accessories & Wiring", cost: accessoriesCost },
-              { label: "Installation Cost", cost: installationCost },
-            ].map(item => (
-              <div key={item.label} className="flex items-center justify-between py-2 px-3 bg-secondary/20 rounded-lg text-sm">
-                <span className="text-muted-foreground">{item.label}</span>
-                <span className="font-medium text-foreground">{naira(item.cost)}</span>
-              </div>
-            ))}
-            <div className="flex items-center justify-between py-3 px-4 bg-primary/10 border border-primary/20 rounded-xl text-sm">
-              <span className="font-bold text-foreground">Total Estimated Cost</span>
-              <span className="font-display text-xl font-bold text-primary">{naira(totalCost)}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* ─── Solar Savings Calculator ─────────────────────── */}
-        <div>
-          <h5 className="font-display font-semibold text-foreground mb-3 flex items-center gap-2">
-            📊 Solar Savings Calculator
-          </h5>
-          <div className="grid sm:grid-cols-3 gap-3">
-            <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-4 text-center">
-              <Fuel className="w-5 h-5 text-destructive mx-auto mb-1" />
-              <p className="text-[10px] text-destructive/70 uppercase tracking-wider">Monthly Generator Cost</p>
-              <p className="font-display text-xl font-bold text-destructive">{naira(Math.round(monthlyFuelCost))}</p>
-              <p className="text-[10px] text-muted-foreground">{(monthlyKwh * dieselLitersPerKwh).toFixed(0)}L diesel/month</p>
-            </div>
-            <div className="bg-primary/10 border border-primary/20 rounded-xl p-4 text-center">
-              <TrendingUp className="w-5 h-5 text-primary mx-auto mb-1" />
-              <p className="text-[10px] text-primary/70 uppercase tracking-wider">Monthly Solar Savings</p>
-              <p className="font-display text-xl font-bold text-primary">{naira(Math.round(monthlySavings))}</p>
-              <p className="text-[10px] text-muted-foreground">{naira(Math.round(monthlySavings * 12))}/year</p>
-            </div>
-            <div className="bg-accent/10 border border-accent/20 rounded-xl p-4 text-center">
-              <Clock className="w-5 h-5 text-accent mx-auto mb-1" />
-              <p className="text-[10px] text-accent/70 uppercase tracking-wider">Return on Investment</p>
-              <p className="font-display text-xl font-bold text-accent">{roiYears} years</p>
-              <p className="text-[10px] text-muted-foreground">{roiMonths} months payback</p>
-            </div>
-          </div>
-        </div>
 
         {/* Charts */}
         <div>
