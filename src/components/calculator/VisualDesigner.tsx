@@ -118,27 +118,27 @@ function getPaletteItems(): PaletteItem[] {
 
   const inverters: PaletteItem[] = INVERTERS.map((inv) => ({
     type: "inverter", label: `${inv.brand} ${inv.ratedKva}kVA`, icon: Cpu,
-    defaultWidth: 40, defaultHeight: 50,
+    defaultWidth: 70, defaultHeight: 80,
     specs: `${inv.type} | ${inv.ratedPowerW}W`, inverterId: inv.id,
     brandImg: INVERTER_BRAND_IMAGES[inv.brand] || inverterImg,
   }));
 
   const batteries: PaletteItem[] = BATTERIES.map((b) => ({
     type: "battery", label: `${b.brand} ${b.capacityAh}Ah`, icon: Battery,
-    defaultWidth: 45, defaultHeight: 35,
+    defaultWidth: 70, defaultHeight: 55,
     specs: `${b.type} | ${b.energyKwh}kWh`, batteryId: b.id,
   }));
 
   const electrical: PaletteItem[] = [
-    { type: "circuit-breaker", label: "DC Breaker", icon: Shield, defaultWidth: 15, defaultHeight: 25, specs: "DC Circuit Breaker" },
-    { type: "circuit-breaker", label: "AC Breaker", icon: Shield, defaultWidth: 15, defaultHeight: 25, specs: "AC Circuit Breaker" },
-    { type: "distribution-board", label: "Distribution Board", icon: CircuitBoard, defaultWidth: 50, defaultHeight: 40, specs: "DB Board" },
-    { type: "surge-protector", label: "DC SPD", icon: Shield, defaultWidth: 18, defaultHeight: 22, specs: "DC Surge Protector" },
-    { type: "surge-protector", label: "AC SPD", icon: Shield, defaultWidth: 18, defaultHeight: 22, specs: "AC Surge Protector" },
-    { type: "energy-meter", label: "Energy Meter", icon: Gauge, defaultWidth: 25, defaultHeight: 25, specs: "kWh Meter" },
-    { type: "junction-box", label: "Junction Box", icon: Square, defaultWidth: 20, defaultHeight: 20, specs: "PV Combiner" },
-    { type: "mounting-rail", label: "Mounting Rail", icon: Ruler, defaultWidth: 100, defaultHeight: 8, specs: "Aluminum Rail" },
-    { type: "conduit", label: "Conduit", icon: Cable, defaultWidth: 80, defaultHeight: 6, specs: "Cable Conduit" },
+    { type: "circuit-breaker", label: "DC Breaker", icon: Shield, defaultWidth: 30, defaultHeight: 40, specs: "DC Circuit Breaker" },
+    { type: "circuit-breaker", label: "AC Breaker", icon: Shield, defaultWidth: 30, defaultHeight: 40, specs: "AC Circuit Breaker" },
+    { type: "distribution-board", label: "Distribution Board", icon: CircuitBoard, defaultWidth: 80, defaultHeight: 60, specs: "DB Board" },
+    { type: "surge-protector", label: "DC SPD", icon: Shield, defaultWidth: 30, defaultHeight: 35, specs: "DC Surge Protector" },
+    { type: "surge-protector", label: "AC SPD", icon: Shield, defaultWidth: 30, defaultHeight: 35, specs: "AC Surge Protector" },
+    { type: "energy-meter", label: "Energy Meter", icon: Gauge, defaultWidth: 40, defaultHeight: 40, specs: "kWh Meter" },
+    { type: "junction-box", label: "Junction Box", icon: Square, defaultWidth: 35, defaultHeight: 35, specs: "PV Combiner" },
+    { type: "mounting-rail", label: "Mounting Rail", icon: Ruler, defaultWidth: 120, defaultHeight: 12, specs: "Aluminum Rail" },
+    { type: "conduit", label: "Conduit", icon: Cable, defaultWidth: 100, defaultHeight: 8, specs: "Cable Conduit" },
   ];
 
   return [...panels, ...inverters, ...batteries, ...electrical];
