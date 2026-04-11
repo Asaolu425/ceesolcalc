@@ -203,11 +203,11 @@ const ComponentShape = ({ comp, selected, onMouseDown, onTouchStart, onResizeSta
         <rect width={comp.width} height={comp.height} rx={3} fill="hsl(0 0% 30%)" />
       )}
       <rect width={comp.width} height={comp.height} rx={3} fill="none" stroke={strokeColor} strokeWidth={selected ? 2.5 : 1} strokeDasharray={comp.locked ? "4 2" : "none"} />
-      {comp.height > 12 && (
+      {comp.height > 16 && (
         <>
-          <rect x={0} y={comp.height - 13} width={comp.width} height={13} fill="rgba(0,0,0,.65)" clipPath={`url(#clip-${comp.id})`} />
-          <text x={comp.width / 2} y={comp.height - 3.5} textAnchor="middle" fill="#eee" fontSize={Math.min(8, comp.width / 8)} fontFamily="Inter" fontWeight="600" pointerEvents="none">
-            {comp.label.length > 16 ? comp.label.slice(0, 16) + "…" : comp.label}
+          <rect x={0} y={comp.height - 18} width={comp.width} height={18} fill="rgba(0,0,0,.7)" clipPath={`url(#clip-${comp.id})`} />
+          <text x={comp.width / 2} y={comp.height - 5} textAnchor="middle" fill="#eee" fontSize={Math.min(10, comp.width / 6)} fontFamily="Inter" fontWeight="600" pointerEvents="none">
+            {comp.label.length > 20 ? comp.label.slice(0, 20) + "…" : comp.label}
           </text>
         </>
       )}
