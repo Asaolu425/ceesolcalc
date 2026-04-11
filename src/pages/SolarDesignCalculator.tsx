@@ -112,13 +112,13 @@ const SolarDesignCalculator = () => {
               </span>
             )}
             {isAdmin && (
-              <a
-                href="/admin"
+              <Link
+                to="/admin"
                 className="flex items-center gap-1.5 text-sm text-primary hover:text-primary/80 transition-colors"
               >
                 <Shield className="w-4 h-4" />
                 <span className="hidden sm:inline">Admin</span>
-              </a>
+              </Link>
             )}
             <button
               onClick={() => signOut()}
