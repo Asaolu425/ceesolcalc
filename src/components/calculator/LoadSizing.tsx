@@ -344,6 +344,14 @@ const LoadSizing = ({ appliances, setAppliances }: Props) => {
           </div>
         </div>
       )}
+
+      {/* AI Scanner Modal */}
+      {showScanner && (
+        <AIApplianceScanner
+          onAddAppliances={handleScannerAdd}
+          onClose={() => setShowScanner(false)}
+        />
+      )}
     </div>
   );
 };
