@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Package, Sun, Cpu, Battery, Sparkles, ChevronDown, ChevronUp, Check, Star } from "lucide-react";
+import { Package, Sun, Cpu, Battery, Sparkles, ChevronDown, ChevronUp, Check, Star, Zap, Clock, Settings } from "lucide-react";
 import { SOLAR_PANELS, INVERTERS, BATTERIES, autoMatchSystem, type SolarPanel, type Inverter, type BatteryProduct, type SystemRecommendation } from "@/lib/solar-equipment";
-import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy } from "@/lib/solar-calculations";
+import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, solarSizeRequired, panelsRequired } from "@/lib/solar-calculations";
 
 interface Props {
   appliances: Appliance[];
@@ -224,7 +224,12 @@ const EquipmentSelector = ({ appliances, config, setConfig }: Props) => {
 
   const load = totalRunningLoad(appliances);
   const daily = totalDailyEnergy(appliances);
-
+  const invW = recommendedInverterW(appliances);
+  const invKva2 = inverterKva(invW);
+  const batWh = batteryEnergyWh(load, config.backupHours);
+  const batAh = batteryCapacityAh(batWh, config.voltage, config.batteryType);
+  const solarW = solarSizeRequired(daily, config.peakSunHours, batWh);
+  const numPanels = panelsRequired(solarW, config.panelWattage);
   const recommendations = appliances.length > 0
     ? autoMatchSystem(load, daily, config.backupHours, config.peakSunHours)
     : [];
