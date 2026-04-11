@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
-import { Zap, Settings, Cable, LayoutDashboard, Package, PenTool, LogOut, Plus, Trash2, Save, FolderOpen, Loader2 } from "lucide-react";
+import { Zap, Settings, Cable, LayoutDashboard, Package, PenTool, LogOut, Plus, Trash2, Save, FolderOpen, Loader2, Shield } from "lucide-react";
 import { Appliance, SystemConfig, DEFAULT_CONFIG, totalDailyEnergy } from "@/lib/solar-calculations";
 import { capture3DCanvas } from "@/lib/pdf-export";
 import LoadSizing from "@/components/calculator/LoadSizing";
@@ -30,7 +30,7 @@ const SolarDesignCalculator = () => {
   const [appliances, setAppliances] = useState<Appliance[]>([]);
   const [config, setConfig] = useState<SystemConfig>(DEFAULT_CONFIG);
   const [threeDImageDataUrl, setThreeDImageDataUrl] = useState<string | null>(null);
-  const { signOut } = useAuth();
+  const { signOut, isAdmin } = useAuth();
   const {
     projects,
     currentProjectId,
@@ -109,6 +109,15 @@ const SolarDesignCalculator = () => {
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Loader2 className="w-3 h-3 animate-spin" /> Saving…
               </span>
+            )}
+            {isAdmin && (
+              <a
+                href="/admin"
+                className="flex items-center gap-1.5 text-sm text-primary hover:text-primary/80 transition-colors"
+              >
+                <Shield className="w-4 h-4" />
+                <span className="hidden sm:inline">Admin</span>
+              </a>
             )}
             <button
               onClick={() => signOut()}

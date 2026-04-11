@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X } from "lucide-react";
+import { Menu, X, Shield } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import logo from "@/assets/cj-solar-logo.png";
 
 const navLinks = [
@@ -16,6 +17,7 @@ const navLinks = [
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const { isAdmin } = useAuth();
 
   return (
     <motion.nav
@@ -53,6 +55,14 @@ const Navbar = () => {
                   {link.label}
                 </a>
               )
+            )}
+            {isAdmin && (
+              <Link
+                to="/admin"
+                className="text-sm font-medium text-primary hover:text-primary/80 transition-colors flex items-center gap-1"
+              >
+                <Shield className="w-3.5 h-3.5" /> Admin
+              </Link>
             )}
             <a
               href="#contact"
@@ -102,6 +112,15 @@ const Navbar = () => {
                     {link.label}
                   </a>
                 )
+              )}
+              {isAdmin && (
+                <Link
+                  to="/admin"
+                  onClick={() => setIsOpen(false)}
+                  className="text-base font-medium text-primary hover:text-primary/80 py-2 flex items-center gap-2"
+                >
+                  <Shield className="w-4 h-4" /> Admin
+                </Link>
               )}
               <a
                 href="#contact"
