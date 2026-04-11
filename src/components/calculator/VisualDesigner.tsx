@@ -1243,11 +1243,11 @@ const VisualDesigner = ({ appliances, config }: Props) => {
           </div>
 
           {/* Canvas + Palette */}
-          <div className="flex gap-3">
+          <div className="flex gap-3" style={{ height: "calc(100vh - 320px)", minHeight: "400px" }}>
             {/* Palette */}
             {showPalette && (
               <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}
-                className="w-52 shrink-0 max-h-[520px] overflow-y-auto pr-1 space-y-1">
+                className="w-56 shrink-0 overflow-y-auto pr-1 space-y-1 h-full">
                 {paletteCategories.map(cat => (
                   <PaletteSection key={cat.key} label={cat.label} items={cat.items} onAdd={addComponent} />
                 ))}
@@ -1256,8 +1256,8 @@ const VisualDesigner = ({ appliances, config }: Props) => {
 
             {/* SVG Canvas */}
             <div ref={containerRef}
-              className="flex-1 bg-secondary/20 border border-border rounded-xl overflow-hidden relative"
-              style={{ height: "520px", cursor: tool === "pan" ? (isPanning ? "grabbing" : "grab") : "default", touchAction: "none" }}
+              className="flex-1 bg-secondary/20 border border-border rounded-xl overflow-hidden relative h-full"
+              style={{ cursor: tool === "pan" ? (isPanning ? "grabbing" : "grab") : "default", touchAction: "none" }}
               onMouseDown={handleCanvasMouseDown}
               onMouseMove={handleCanvasMouseMove}
               onMouseUp={handleCanvasMouseUp}
