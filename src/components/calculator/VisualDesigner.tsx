@@ -835,9 +835,29 @@ const VisualDesigner = ({ appliances, config }: Props) => {
     const dailyWh = totalDailyEnergy(appliances);
     if (loadW === 0) return;
 
-    const recommendations = autoMatchSystem(loadW, dailyWh, config.backupHours, config.peakSunHours);
-    const rec = recommendations[1] || recommendations[0];
-    if (!rec) return;
+    // Use system sizing calculations directly
+    const invW = recommendedInverterW(appliances);
+    const batWh = batteryEnergyWh(loadW, config.backupHours);
+    const batAh = batteryCapacityAh(batWh, config.voltage, config.batteryType);
+    const solarW = solarSizeRequired(dailyWh, config.peakSunHours, batWh);
+    const numPanels = panelsRequired(solarW, config.panelWattage);
+
+    // Find best-fit equipment from catalog
+    const panel = SOLAR_PANELS.find(p => p.watts === config.panelWattage)
+      || SOLAR_PANELS.filter(p => p.watts >= config.panelWattage).sort((a, b) => a.watts - b.watts)[0]
+      || SOLAR_PANELS.sort((a, b) => b.watts - a.watts)[0];
+    const inverter = INVERTERS.filter(inv => inv.ratedPowerW >= invW).sort((a, b) => a.ratedPowerW - b.ratedPowerW)[0];
+    
+    const typeMatch = BATTERIES.filter(b => {
+      if (config.batteryType === "Lithium") return b.type.includes("Lithium");
+      if (config.batteryType === "Gel") return b.type === "Gel";
+      return true;
+    });
+    const battery = (typeMatch.length > 0 ? typeMatch : BATTERIES).sort((a, b) => b.capacityAh - a.capacityAh)[0];
+    const usablePerBat = battery ? battery.energyKwh * 1000 * (battery.dod / 100) : 1;
+    const batteryCount = battery ? Math.max(1, Math.ceil((batAh * config.voltage) / usablePerBat)) : 1;
+
+    if (!panel || !inverter || !battery) return;
 
     const newComps: PlacedComponent[] = [];
     const palette = getPaletteItems();
