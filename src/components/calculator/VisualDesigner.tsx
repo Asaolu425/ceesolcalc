@@ -414,7 +414,6 @@ const PresentationView = ({ components, roof, appliances, config, meta }: {
   const dailyKwh = totalDailyEnergy(appliances) / 1000;
   const annualKwh = dailyKwh * 365;
   const loadW = totalRunningLoad(appliances);
-  const monthlySaving = (dailyKwh * 30 * config.electricityCostPerKwh);
 
   return (
     <div className="space-y-6">
@@ -429,7 +428,7 @@ const PresentationView = ({ components, roof, appliances, config, meta }: {
           { label: "System Size", value: `${(panelW / 1000).toFixed(1)} kWp`, icon: "☀️" },
           { label: "Daily Usage", value: `${dailyKwh.toFixed(1)} kWh`, icon: "⚡" },
           { label: "Annual Production", value: `${annualKwh.toFixed(0)} kWh`, icon: "📊" },
-          { label: "Monthly Savings", value: `$${monthlySaving.toFixed(0)}`, icon: "💰" },
+          { label: "Peak Load", value: `${loadW.toLocaleString()} W`, icon: "🔌" },
         ].map((stat, i) => (
           <div key={i} className="bg-secondary/30 border border-border rounded-xl p-4 text-center">
             <span className="text-2xl">{stat.icon}</span>
