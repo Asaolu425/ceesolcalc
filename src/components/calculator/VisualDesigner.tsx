@@ -849,8 +849,8 @@ const VisualDesigner = ({ appliances, config }: Props) => {
     const inverter = INVERTERS.filter(inv => inv.ratedPowerW >= invW).sort((a, b) => a.ratedPowerW - b.ratedPowerW)[0];
     
     const typeMatch = BATTERIES.filter(b => {
-      if (config.batteryType === "Lithium") return b.type.includes("Lithium");
-      if (config.batteryType === "Gel") return b.type === "Gel";
+      if (config.batteryType === "lithium") return b.type.includes("Lithium");
+      if (config.batteryType === "lead-acid") return b.type === "Gel" || b.type === "AGM" || b.type === "Tubular";
       return true;
     });
     const battery = (typeMatch.length > 0 ? typeMatch : BATTERIES).sort((a, b) => b.capacityAh - a.capacityAh)[0];
@@ -863,15 +863,15 @@ const VisualDesigner = ({ appliances, config }: Props) => {
     const palette = getPaletteItems();
 
     // --- Place solar panels in grid on roof ---
-    const panelPalette = palette.find(p => p.panelId === rec.panel.id) || palette.find(p => p.type === "panel");
+    const panelPalette = palette.find(p => p.panelId === panel.id) || palette.find(p => p.type === "panel");
     if (panelPalette) {
       const margin = 30;
       const gap = PANEL_GAP + (gridSnap ? GRID_SIZE : 4);
       let placed = 0;
       let y = margin;
-      while (placed < rec.panelCount && y + panelPalette.defaultHeight < roofHeightPx - margin) {
+      while (placed < numPanels && y + panelPalette.defaultHeight < roofHeightPx - margin) {
         let x = margin;
-        while (placed < rec.panelCount && x + panelPalette.defaultWidth < roofWidthPx - margin) {
+        while (placed < numPanels && x + panelPalette.defaultWidth < roofWidthPx - margin) {
           newComps.push({
             id: uid(), type: "panel",
             x: snapToGrid(x, gridSnap ? GRID_SIZE : 1),
@@ -927,7 +927,7 @@ const VisualDesigner = ({ appliances, config }: Props) => {
     }
 
     // --- Place inverter ---
-    const invPalette = palette.find(p => p.inverterId === rec.inverter.id) || palette.find(p => p.type === "inverter");
+    const invPalette = palette.find(p => p.inverterId === inverter.id) || palette.find(p => p.type === "inverter");
     if (invPalette) {
       newComps.push({
         id: uid(), type: "inverter",
@@ -941,12 +941,12 @@ const VisualDesigner = ({ appliances, config }: Props) => {
     }
 
     // --- Place batteries ---
-    const batPalette = palette.find(p => p.batteryId === rec.battery.id) || palette.find(p => p.type === "battery");
+    const batPalette = palette.find(p => p.batteryId === battery.id) || palette.find(p => p.type === "battery");
     if (batPalette) {
-      for (let i = 0; i < rec.batteryCount; i++) {
+      for (let i = 0; i < batteryCount; i++) {
         newComps.push({
           id: uid(), type: "battery",
-          x: snapToGrid(roofWidthPx / 2 - ((rec.batteryCount * (batPalette.defaultWidth + 10)) / 2) + i * (batPalette.defaultWidth + 10), GRID_SIZE),
+          x: snapToGrid(roofWidthPx / 2 - ((batteryCount * (batPalette.defaultWidth + 10)) / 2) + i * (batPalette.defaultWidth + 10), GRID_SIZE),
           y: snapToGrid(roofHeightPx + 200, GRID_SIZE),
           width: batPalette.defaultWidth, height: batPalette.defaultHeight,
           rotation: 0, label: batPalette.label, specs: batPalette.specs,
@@ -995,7 +995,7 @@ const VisualDesigner = ({ appliances, config }: Props) => {
     }
 
     setComponents(newComps);
-    toast.success(`Design synced with system sizing: ${rec.panelCount} panels, 1 inverter, ${rec.batteryCount} batteries (${rec.tier})`);
+    toast.success(`Design synced: ${numPanels} panels, 1 inverter, ${batteryCount} batteries`);
   }, [appliances, config, gridSnap, roofWidthPx, roofHeightPx]);
 
   // Auto-generate on first load
