@@ -158,7 +158,7 @@ export async function exportFullPDF(opts: PDFExportOptions): Promise<void> {
   const batWh = batteryEnergyWh(load, config.backupHours);
   const batAh = batteryCapacityAh(batWh, config.voltage, config.batteryType);
   const batKwh = batteryStorageKwh(batAh, config.voltage);
-  const solarW = solarSizeRequired(daily, config.peakSunHours);
+  const solarW = solarSizeRequired(daily, config.peakSunHours, batWh);
   const numPanels = panelsRequired(solarW, config.panelWattage);
   const actualSolarW = numPanels * config.panelWattage;
   const solarProd = solarDailyProduction(actualSolarW, config.peakSunHours);

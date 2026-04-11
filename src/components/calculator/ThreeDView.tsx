@@ -38,10 +38,10 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
   // Calculate actual system from appliances & config
   const dailyWh = totalDailyEnergy(appliances);
   const loadW = totalRunningLoad(appliances);
-  const solarW = solarSizeRequired(dailyWh, config.peakSunHours);
+  const batEnergyWh = batteryEnergyWh(loadW, config.backupHours);
+  const solarW = solarSizeRequired(dailyWh, config.peakSunHours, batEnergyWh);
   const calcPanelCount = panelsRequired(solarW, config.panelWattage);
   const inverterW = recommendedInverterW(appliances);
-  const batEnergyWh = batteryEnergyWh(loadW, config.backupHours);
   const batAh = batteryCapacityAh(batEnergyWh, config.voltage, config.batteryType);
 
   // Determine number of battery units (each unit = one 200Ah battery visual)
