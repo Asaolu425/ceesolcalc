@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, batteryStorageKwh, backupTime, solarSizeRequired, panelsRequired, solarDailyProduction, solarRechargeTime, getSystemWarnings, generateHourlyConsumption, generateMonthlyConsumption } from "@/lib/solar-calculations";
+import { Appliance, SystemConfig, totalRunningLoad, totalSurgeLoad, hasMotorLoads, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, batteryStorageKwh, backupTime, solarSizeRequired, panelsRequired, solarDailyProduction, solarRechargeTime, getSystemWarnings, generateHourlyConsumption, generateMonthlyConsumption } from "@/lib/solar-calculations";
 import { SOLAR_PANELS, INVERTERS, BATTERIES, autoMatchSystem } from "@/lib/solar-equipment";
 import { AlertTriangle, AlertCircle, CheckCircle2, Cpu, Battery, Sun, Zap, Download, FileText, Fuel, TrendingUp, Clock, FileDown } from "lucide-react";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, AreaChart, Area, CartesianGrid } from "recharts";
@@ -65,7 +65,7 @@ const Dashboard = ({ appliances, config, threeDImageDataUrl }: Props) => {
   const batWh = batteryEnergyWh(load, config.backupHours);
   const batAh = batteryCapacityAh(batWh, config.voltage, config.batteryType);
   const batKwh = batteryStorageKwh(batAh, config.voltage);
-  const solarW = solarSizeRequired(daily, config.peakSunHours);
+  const solarW = solarSizeRequired(daily, config.peakSunHours, batWh);
   const numPanels = panelsRequired(solarW, config.panelWattage);
   const actualSolarW = numPanels * config.panelWattage;
   const solarProd = solarDailyProduction(actualSolarW, config.peakSunHours);

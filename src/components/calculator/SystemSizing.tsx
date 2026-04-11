@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Appliance, SystemConfig, SystemVoltage, BatteryType, totalRunningLoad, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, batteryStorageKwh, backupTime, solarSizeRequired, panelsRequired, solarDailyProduction, solarRechargeTime } from "@/lib/solar-calculations";
+import { Appliance, SystemConfig, SystemVoltage, BatteryType, totalRunningLoad, totalSurgeLoad, hasMotorLoads, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, batteryStorageKwh, backupTime, solarSizeRequired, panelsRequired, solarDailyProduction, solarRechargeTime } from "@/lib/solar-calculations";
 import { NIGERIA_SOLAR_DATA, findNearestState, type NigeriaStateData } from "@/lib/nigeria-solar-data";
 import { Cpu, Battery, Sun, Clock, MapPin, Locate } from "lucide-react";
 
@@ -109,13 +109,15 @@ const SystemSizing = ({ appliances, config, setConfig }: Props) => {
   }, []);
 
   const load = totalRunningLoad(appliances);
+  const surge = totalSurgeLoad(appliances);
+  const hasMotors = hasMotorLoads(appliances);
   const daily = totalDailyEnergy(appliances);
   const invW = recommendedInverterW(appliances);
   const invKva = inverterKva(invW);
   const batEnergyWh = batteryEnergyWh(load, config.backupHours);
   const batAh = batteryCapacityAh(batEnergyWh, config.voltage, config.batteryType);
   const batKwh = batteryStorageKwh(batAh, config.voltage);
-  const solarW = solarSizeRequired(daily, config.peakSunHours);
+  const solarW = solarSizeRequired(daily, config.peakSunHours, batEnergyWh);
   const numPanels = panelsRequired(solarW, config.panelWattage);
   const actualSolarW = numPanels * config.panelWattage;
   const solarProd = solarDailyProduction(actualSolarW, config.peakSunHours);
@@ -140,9 +142,10 @@ const SystemSizing = ({ appliances, config, setConfig }: Props) => {
         <h3 className="font-display text-lg font-semibold text-foreground flex items-center gap-2 mb-4">
           <Cpu className="w-5 h-5 text-primary" /> Inverter Recommendation
         </h3>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-          <ResultCard icon={Cpu} label="Peak Load" value={`${load.toLocaleString()} W`} />
-          <ResultCard icon={Cpu} label="Recommended" value={`${invW.toLocaleString()} W`} sub="20% safety buffer" />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <ResultCard icon={Cpu} label="Running Load" value={`${load.toLocaleString()} W`} />
+          <ResultCard icon={Cpu} label="Surge Load" value={`${surge.toLocaleString()} W`} sub={hasMotors ? "1.5× motor loads" : "No motors"} />
+          <ResultCard icon={Cpu} label="Recommended" value={`${invW.toLocaleString()} W`} sub={hasMotors ? "Surge-based + 20%" : "20% buffer"} />
           <ResultCard icon={Cpu} label="Rating (kVA)" value={`${invKva} kVA`} sub="PF = 0.8" />
         </div>
       </div>

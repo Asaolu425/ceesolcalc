@@ -72,11 +72,33 @@ export function totalRunningLoad(appliances: Appliance[]): number {
   return appliances.reduce((sum, a) => sum + a.watts * a.quantity, 0);
 }
 
-export function peakLoad(appliances: Appliance[]): number {
-  return totalRunningLoad(appliances);
+/** Motor-based appliances that have high starting/surge current */
+const MOTOR_KEYWORDS = ["refrigerator", "fridge", "freezer", "air conditioner", "ac", "washing machine", "water pump", "pump", "compressor", "blender", "grinder"];
+
+export function isMotorBased(name: string): boolean {
+  const lower = name.toLowerCase();
+  return MOTOR_KEYWORDS.some((kw) => lower.includes(kw));
 }
 
-/** Inverter: 20% buffer, rounded up to nearest 100W for standard sizing */
+/** Total surge load: motor appliances get 1.5× starting surge multiplier */
+export function totalSurgeLoad(appliances: Appliance[]): number {
+  return appliances.reduce((sum, a) => {
+    const multiplier = isMotorBased(a.name) ? 1.5 : 1;
+    return sum + a.watts * a.quantity * multiplier;
+  }, 0);
+}
+
+export function hasMotorLoads(appliances: Appliance[]): boolean {
+  return appliances.some((a) => isMotorBased(a.name));
+}
+
+export function peakLoad(appliances: Appliance[]): number {
+  const running = totalRunningLoad(appliances);
+  const surge = totalSurgeLoad(appliances);
+  return Math.max(running, surge);
+}
+
+/** Inverter: uses MAX(running, surge) × 1.2 buffer, rounded up to nearest 100W */
 export function recommendedInverterW(appliances: Appliance[]): number {
   const raw = Math.ceil(peakLoad(appliances) * BUFFER);
   return Math.ceil(raw / 100) * 100;
@@ -116,10 +138,18 @@ export function backupTime(
   return Math.round(usable / loadW);
 }
 
-/** Solar array: 20% buffer on (daily energy / sun hours) */
-export function solarSizeRequired(dailyEnergyWh: number, sunHours: number): number {
+/** Solar array: must cover daily consumption AND recharge battery within sun hours.
+ *  Takes the larger of (daily energy / sun hours) and (battery energy / sun hours),
+ *  then applies 20% buffer. */
+export function solarSizeRequired(
+  dailyEnergyWh: number,
+  sunHours: number,
+  batteryEnergyWh?: number
+): number {
   if (sunHours === 0) return 0;
-  return Math.ceil((dailyEnergyWh / sunHours) * BUFFER);
+  const forConsumption = dailyEnergyWh / sunHours;
+  const forRecharge = batteryEnergyWh ? batteryEnergyWh / sunHours : 0;
+  return Math.ceil(Math.max(forConsumption, forConsumption + forRecharge) * BUFFER);
 }
 
 export function panelsRequired(solarSizeW: number, panelWattage: number): number {
@@ -173,7 +203,7 @@ export function getSystemWarnings(
   const invW = recommendedInverterW(appliances);
   const batEnergy = batteryEnergyWh(load, config.backupHours);
   const batAh = batteryCapacityAh(batEnergy, config.voltage, config.batteryType);
-  const solarW = solarSizeRequired(daily, config.peakSunHours);
+  const solarW = solarSizeRequired(daily, config.peakSunHours, batEnergy);
   const solarProd = solarDailyProduction(solarW, config.peakSunHours);
 
   if (load > invW) {
