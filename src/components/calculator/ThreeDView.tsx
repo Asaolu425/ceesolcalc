@@ -104,7 +104,7 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
       <div className="bg-secondary/20 border border-border rounded-xl overflow-hidden h-[350px] sm:h-[450px] md:h-[600px]">
         <Canvas
           shadows
-          camera={{ position: mountType === "ground" ? [10, 6, 10] : [8, 5, 8], fov: 38 }}
+          camera={{ position: mountType === "ground" ? [12, 7, 12] : [8, 5, 8], fov: 38 }}
           gl={{ antialias: true, alpha: false, toneMapping: 3, preserveDrawingBuffer: true }}
           onCreated={({ gl }) => {
             gl.setClearColor("#0c1a2e");
@@ -216,7 +216,7 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
               maxPolarAngle={Math.PI / 2.05}
               autoRotate
               autoRotateSpeed={0.4}
-              target={mountType === "ground" ? [0, 0.5, 0] : [0, WALL_HEIGHT / 2, 0]}
+              target={mountType === "ground" ? [3, 1, 0] : [0, WALL_HEIGHT / 2, 0]}
             />
 
             <fog attach="fog" args={["#0c1a2e", 15, 40]} />
