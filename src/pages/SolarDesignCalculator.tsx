@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
 import { Zap, Settings, Cable, LayoutDashboard, Package, PenTool, LogOut, Plus, Trash2, Save, FolderOpen, Loader2, Shield } from "lucide-react";
 import { Appliance, SystemConfig, DEFAULT_CONFIG, totalDailyEnergy } from "@/lib/solar-calculations";
 import { capture3DCanvas } from "@/lib/pdf-export";
