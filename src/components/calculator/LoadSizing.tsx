@@ -74,6 +74,11 @@ const LoadSizing = ({ appliances, setAppliances }: Props) => {
   const [showPresets, setShowPresets] = useState(false);
   const [showLibrary, setShowLibrary] = useState(false);
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
+  const [showScanner, setShowScanner] = useState(false);
+
+  const handleScannerAdd = (newAppliances: Appliance[]) => {
+    setAppliances([...appliances, ...newAppliances]);
+  };
 
   const addAppliance = () => {
     setAppliances([
