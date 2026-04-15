@@ -216,7 +216,7 @@ const AIApplianceScanner = ({ onAddAppliances, onClose }: Props) => {
   const selectedCount = result?.appliances.filter((a) => a.selected).length || 0;
 
   return (
-    <div className="fixed inset-0 z-[100] bg-background/95 backdrop-blur-md flex flex-col">
+    <div className="fixed inset-0 z-[100] bg-background/95 backdrop-blur-md flex flex-col" style={{ touchAction: "pan-y" }}>
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-card/80">
         <div className="flex items-center gap-2">
@@ -235,7 +235,7 @@ const AIApplianceScanner = ({ onAddAppliances, onClose }: Props) => {
             {cameraActive ? (
               <div className="w-full max-w-lg relative flex flex-col gap-3">
                 {/* Fixed-height camera container with overflow hidden for zoom */}
-                <div className="relative w-full rounded-xl border border-border overflow-hidden bg-black" style={{ height: "clamp(280px, 50vh, 400px)" }}>
+                <div className="relative w-full rounded-xl border border-border overflow-hidden bg-black" style={{ height: "clamp(280px, 50vh, 400px)", touchAction: "none" }}>
                   <video
                     ref={videoRef}
                     className="absolute inset-0 w-full h-full object-cover transition-transform duration-150"
