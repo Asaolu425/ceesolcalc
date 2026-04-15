@@ -39,13 +39,34 @@ interface ContactInquiry {
 type TabId = "overview" | "users" | "projects" | "inquiries";
 
 const Admin = () => {
-  const { isAdmin, loading: authLoading } = useAuth();
+  const { isAdmin, user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [projects, setProjects] = useState<SolarProject[]>([]);
   const [inquiries, setInquiries] = useState<ContactInquiry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
+
+  const handleDeleteUser = async (userId: string, displayName: string | null) => {
+    if (!confirm(`Are you sure you want to delete user "${displayName || 'Unknown'}"? This cannot be undone.`)) return;
+    setDeletingUserId(userId);
+    try {
+      const { data, error } = await supabase.functions.invoke('delete-user', {
+        body: { user_id: userId },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setProfiles((prev) => prev.filter((p) => p.user_id !== userId));
+      setProjects((prev) => prev.filter((p) => p.user_id !== userId));
+      toast({ title: "User deleted", description: `${displayName || 'User'} has been removed.` });
+    } catch (err: any) {
+      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
+    } finally {
+      setDeletingUserId(null);
+    }
+  };
 
   useEffect(() => {
     if (!authLoading && !isAdmin) {
