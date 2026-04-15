@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Users, FolderOpen, Mail, BarChart3, ArrowLeft, Loader2, Shield } from "lucide-react";
+import { Users, FolderOpen, Mail, BarChart3, ArrowLeft, Loader2, Shield, Trash2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 import cjLogo from "@/assets/cj-solar-logo.png";
 
 interface Profile {
