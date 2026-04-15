@@ -4,7 +4,6 @@ import * as React from 'npm:react@18.3.1'
 
 import {
   Body,
-  Button,
   Container,
   Head,
   Heading,
@@ -19,6 +18,7 @@ interface SignupEmailProps {
   siteUrl: string
   recipient: string
   confirmationUrl: string
+  token: string
 }
 
 export const SignupEmail = ({
@@ -26,10 +26,11 @@ export const SignupEmail = ({
   siteUrl,
   recipient,
   confirmationUrl,
+  token,
 }: SignupEmailProps) => (
   <Html lang="en" dir="ltr">
     <Head />
-    <Preview>Welcome to CeeSol — Confirm your email</Preview>
+    <Preview>Your CeeSol verification code: {token}</Preview>
     <Body style={main}>
       <Container style={container}>
         <Text style={logo}>⚡ CeeSol</Text>
@@ -42,15 +43,14 @@ export const SignupEmail = ({
           — your professional solar design & sizing tool.
         </Text>
         <Text style={text}>
-          Please confirm your email address (
+          Enter this verification code in the app to confirm your email (
           <Link href={`mailto:${recipient}`} style={link}>
             {recipient}
           </Link>
-          ) by clicking the button below:
+          ):
         </Text>
-        <Button style={button} href={confirmationUrl}>
-          Verify Email
-        </Button>
+        <Text style={codeStyle}>{token}</Text>
+        <Text style={subText}>This code will expire in 10 minutes.</Text>
         <Text style={footer}>
           If you didn't create an account, you can safely ignore this email.
         </Text>
@@ -67,5 +67,17 @@ const logo = { fontSize: '24px', fontWeight: 'bold' as const, color: '#0A192F', 
 const h1 = { fontSize: '22px', fontWeight: 'bold' as const, color: '#0A192F', margin: '0 0 20px' }
 const text = { fontSize: '14px', color: '#4a5568', lineHeight: '1.6', margin: '0 0 25px' }
 const link = { color: '#0A192F', textDecoration: 'underline' }
-const button = { backgroundColor: '#0A192F', color: '#64FFDA', fontSize: '14px', fontWeight: 'bold' as const, borderRadius: '12px', padding: '14px 24px', textDecoration: 'none' }
+const codeStyle = {
+  fontFamily: 'Courier, monospace',
+  fontSize: '32px',
+  fontWeight: 'bold' as const,
+  color: '#0A192F',
+  backgroundColor: '#f0fdfa',
+  padding: '16px 24px',
+  borderRadius: '12px',
+  textAlign: 'center' as const,
+  letterSpacing: '6px',
+  margin: '0 0 16px',
+}
+const subText = { fontSize: '12px', color: '#718096', textAlign: 'center' as const, margin: '0 0 25px' }
 const footer = { fontSize: '12px', color: '#999999', margin: '30px 0 0' }
