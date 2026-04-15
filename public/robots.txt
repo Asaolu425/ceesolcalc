@@ -14,4 +14,4 @@ User-agent: *
 Allow: /
 Disallow: /auth
 
-Sitemap: https://ceejaysolar.com/sitemap.xml
+Sitemap: https://ceesolcalc.xyz/sitemap.xml

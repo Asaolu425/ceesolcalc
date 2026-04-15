@@ -36,9 +36,9 @@ const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
 }
 
 // Configuration
-const SITE_NAME = "ceesolcalc"
+const SITE_NAME = "CeeSol"
 const SENDER_DOMAIN = "notify.cjsolar.ng"
-const ROOT_DOMAIN = "cjsolar.ng"
+const ROOT_DOMAIN = "ceesolcalc.xyz"
 const FROM_DOMAIN = "notify.cjsolar.ng" // Domain shown in From address (may be root or sender subdomain)
 
 // Sample data for preview mode ONLY (not used in actual email sending).
@@ -46,7 +46,7 @@ const FROM_DOMAIN = "notify.cjsolar.ng" // Domain shown in From address (may be 
 // The sample email uses a fixed placeholder (RFC 6761 .test TLD) so the Go backend
 // can always find-and-replace it with the actual recipient when sending test emails,
 // even if the project's domain has changed since the template was scaffolded.
-const SAMPLE_PROJECT_URL = "https://ceesolcalc.lovable.app"
+const SAMPLE_PROJECT_URL = "https://ceesolcalc.xyz"
 const SAMPLE_EMAIL = "user@example.test"
 const SAMPLE_DATA: Record<string, object> = {
   signup: {
