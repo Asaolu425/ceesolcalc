@@ -2,8 +2,15 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers':
+    'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 }
+
+const json = (body: Record<string, unknown>, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  })
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -11,75 +18,71 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
 
-    // Use anon client with user's token to verify identity
+    if (!supabaseUrl || !serviceRoleKey || !anonKey) {
+      return json({ error: 'Server configuration error' }, 500)
+    }
+
     const authHeader = req.headers.get('Authorization')
     if (!authHeader?.startsWith('Bearer ')) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+      return json({ error: 'Unauthorized' }, 401)
     }
+
+    const token = authHeader.replace('Bearer ', '')
 
     const supabaseAuth = createClient(supabaseUrl, anonKey, {
       global: { headers: { Authorization: authHeader } },
+      auth: { persistSession: false, autoRefreshToken: false },
     })
 
-    const { data: { user: caller }, error: authError } = await supabaseAuth.auth.getUser()
-    if (authError || !caller) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+    const {
+      data: claimsData,
+      error: claimsError,
+    } = await supabaseAuth.auth.getClaims(token)
+
+    const userId = claimsData?.claims?.sub
+    const email = typeof claimsData?.claims?.email === 'string' ? claimsData.claims.email : null
+
+    if (claimsError || !userId || !email) {
+      return json({ error: 'Unauthorized' }, 401)
     }
 
-    // Check if caller is admin using service role
-    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey)
+    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
 
-    const { data: adminCheck } = await supabaseAdmin
+    const { data: adminCheck, error: adminError } = await supabaseAdmin
       .from('admin_emails')
       .select('id')
-      .eq('email', caller.email)
+      .eq('email', email)
       .maybeSingle()
 
-    if (!adminCheck) {
-      return new Response(JSON.stringify({ error: 'Forbidden: admin access required' }), {
-        status: 403,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+    if (adminError || !adminCheck) {
+      return json({ error: 'Forbidden: admin access required' }, 403)
     }
 
-    const { user_id } = await req.json()
+    const body = await req.json().catch(() => null)
+    const user_id = body?.user_id
+
     if (!user_id || typeof user_id !== 'string') {
-      return new Response(JSON.stringify({ error: 'user_id is required' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+      return json({ error: 'user_id is required' }, 400)
     }
 
-    // Prevent self-deletion
-    if (user_id === caller.id) {
-      return new Response(JSON.stringify({ error: 'Cannot delete yourself' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+    if (user_id === userId) {
+      return json({ error: 'Cannot delete yourself' }, 400)
     }
 
     const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(user_id)
-    if (deleteError) throw deleteError
+    if (deleteError) {
+      return json({ error: deleteError.message }, 400)
+    }
 
-    return new Response(JSON.stringify({ success: true }), {
-      status: 200,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
+    return json({ success: true })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown error'
-    return new Response(JSON.stringify({ error: message }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
+    return json({ error: message }, 500)
   }
 })
