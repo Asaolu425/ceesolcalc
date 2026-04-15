@@ -56,13 +56,13 @@ const Admin = () => {
       const { data, error } = await supabase.functions.invoke('delete-user', {
         body: { user_id: userId },
       });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      if (error) throw new Error(error.message || "Delete request failed");
+      if (!data?.success) throw new Error(data?.error || "Delete failed");
       setProfiles((prev) => prev.filter((p) => p.user_id !== userId));
       setProjects((prev) => prev.filter((p) => p.user_id !== userId));
       toast({ title: "User deleted", description: `${displayName || 'User'} has been removed.` });
     } catch (err: any) {
-      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
+      toast({ title: "Delete failed", description: err.message || "Unable to delete user", variant: "destructive" });
     } finally {
       setDeletingUserId(null);
     }
