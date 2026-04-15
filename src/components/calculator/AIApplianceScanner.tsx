@@ -231,11 +231,11 @@ const AIApplianceScanner = ({ onAddAppliances, onClose }: Props) => {
       <div className="flex-1 overflow-y-auto">
         {/* No result yet — show capture UI */}
         {!result && !scanning && (
-          <div className="flex flex-col items-center justify-center p-6 gap-6 min-h-[60vh]">
+          <div className="flex flex-col items-center p-4 sm:p-6 gap-4 sm:gap-6">
             {cameraActive ? (
-              <div className="w-full max-w-lg relative flex flex-col gap-3">
+              <div className="w-full max-w-lg flex flex-col gap-3">
                 {/* Fixed-height camera container with overflow hidden for zoom */}
-                <div className="relative w-full rounded-xl border border-border overflow-hidden bg-black" style={{ height: "clamp(280px, 50vh, 400px)", touchAction: "none" }}>
+                <div className="relative w-full rounded-xl border border-border overflow-hidden bg-black" style={{ height: "min(55vh, 360px)", touchAction: "none" }}>
                   <video
                     ref={videoRef}
                     className="absolute inset-0 w-full h-full object-cover transition-transform duration-150"
@@ -311,7 +311,7 @@ const AIApplianceScanner = ({ onAddAppliances, onClose }: Props) => {
 
         {/* Scanning animation */}
         {scanning && (
-          <div className="flex flex-col items-center justify-center p-6 gap-6 min-h-[60vh]">
+          <div className="flex flex-col items-center justify-center p-4 sm:p-6 gap-4 sm:gap-6">
             {previewUrl && (
               <div className="relative w-full max-w-md">
                 <img src={previewUrl} alt="Scanning" className="w-full rounded-xl border border-border opacity-70" />
