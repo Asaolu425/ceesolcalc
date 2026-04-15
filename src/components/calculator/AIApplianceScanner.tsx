@@ -311,7 +311,7 @@ const AIApplianceScanner = ({ onAddAppliances, onClose }: Props) => {
 
         {/* Scanning animation */}
         {scanning && (
-          <div className="flex flex-col items-center justify-center p-6 gap-6 min-h-[60vh]">
+          <div className="flex flex-col items-center justify-center p-4 sm:p-6 gap-4 sm:gap-6">
             {previewUrl && (
               <div className="relative w-full max-w-md">
                 <img src={previewUrl} alt="Scanning" className="w-full rounded-xl border border-border opacity-70" />
