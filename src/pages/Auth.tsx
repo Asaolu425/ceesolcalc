@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Mail, Lock, User, Building2, Phone, ArrowRight, Eye, EyeOff, Sun, Zap, Shield } from "lucide-react";
+import { Mail, Lock, User, Building2, Phone, ArrowRight, Eye, EyeOff, Sun, Zap, Shield, KeyRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate, Navigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import logo from "@/assets/cj-solar-logo.png";
 import heroImg from "@/assets/landing-solar-panels.jpg";
 
@@ -27,6 +28,8 @@ const Auth = () => {
   const [phone, setPhone] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [showOtpVerification, setShowOtpVerification] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth();
@@ -58,13 +61,13 @@ const Auth = () => {
           email,
           password,
           options: {
-            emailRedirectTo: "https://ceesolcalc.xyz" ,
+            emailRedirectTo: "https://ceesolcalc.xyz",
             data: { full_name: fullName, company_name: company, phone },
           },
         });
         if (error) throw error;
-        toast({ title: "Account created!", description: "Check your email to verify your account, then sign in." });
-        setIsLogin(true);
+        setShowOtpVerification(true);
+        toast({ title: "Verification code sent!", description: "Check your email for the 6-digit code." });
       }
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -72,6 +75,45 @@ const Auth = () => {
       setLoading(false);
     }
   };
+
+  const handleVerifyOtp = async () => {
+    if (otpCode.length !== 6) {
+      toast({ title: "Enter the full 6-digit code", variant: "destructive" });
+      return;
+    }
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email,
+        token: otpCode,
+        type: "signup",
+      });
+      if (error) throw error;
+      toast({ title: "Email verified!", description: "Welcome to CeeSol." });
+      navigate("/calculator");
+    } catch (error: any) {
+      toast({ title: "Verification failed", description: error.message, variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email,
+      });
+      if (error) throw error;
+      toast({ title: "Code resent!", description: "Check your email for the new code." });
+    } catch (error: any) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleForgotPassword = async () => {
     if (!email) {
       toast({ title: "Enter your email first", variant: "destructive" });
@@ -193,136 +235,215 @@ const Auth = () => {
             layout
             className="bg-card/80 backdrop-blur-md rounded-2xl border border-border p-8 shadow-2xl shadow-primary/5"
           >
-            {/* Header */}
-            <motion.div layout="position" className="text-center mb-6">
-              <AnimatePresence mode="wait">
-                <motion.h2
-                  key={isLogin ? "login" : "signup"}
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 10 }}
-                  className="font-display text-2xl font-bold text-foreground"
-                >
-                  {isLogin ? "Welcome Back" : "Create Account"}
-                </motion.h2>
-              </AnimatePresence>
-              <p className="text-sm text-muted-foreground mt-1">
-                {isLogin ? "Sign in to access the CeeSol Calculator" : "Join CeeSol to get started"}
-              </p>
-            </motion.div>
-
-            {/* Divider */}
-            <div className="my-6 flex items-center gap-3">
-              <div className="flex-1 h-px bg-border" />
-              <span className="text-xs text-muted-foreground">or</span>
-              <div className="flex-1 h-px bg-border" />
-            </div>
-
-            {/* Form */}
             <AnimatePresence mode="wait">
-              <motion.form
-                key={isLogin ? "login-form" : "signup-form"}
-                variants={formVariants}
-                initial="hidden"
-                animate="visible"
-                exit="exit"
-                onSubmit={handleSubmit}
-                className="space-y-4"
-              >
-                {!isLogin && (
-                  <>
-                    <motion.div variants={itemVariants}>
-                      <label className="block text-xs font-medium text-muted-foreground mb-1.5">Full Name</label>
-                      <div className="relative">
-                        <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={100} className={inputClass} placeholder="John Doe" />
-                      </div>
-                    </motion.div>
-                    <motion.div variants={itemVariants} className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-medium text-muted-foreground mb-1.5">Company</label>
-                        <div className="relative">
-                          <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                          <input type="text" value={company} onChange={(e) => setCompany(e.target.value)} maxLength={100} className={inputClass} placeholder="Optional" />
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-muted-foreground mb-1.5">Phone</label>
-                        <div className="relative">
-                          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                          <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} className={inputClass} placeholder="Optional" />
-                        </div>
-                      </div>
-                    </motion.div>
-                  </>
-                )}
-
-                <motion.div variants={itemVariants}>
-                  <label className="block text-xs font-medium text-muted-foreground mb-1.5">Email</label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} maxLength={255} className={inputClass} placeholder="you@example.com" />
+              {showOtpVerification ? (
+                /* OTP Verification View */
+                <motion.div
+                  key="otp-view"
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  className="text-center"
+                >
+                  <div className="flex justify-center mb-4">
+                    <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center">
+                      <KeyRound className="w-7 h-7 text-primary" />
+                    </div>
                   </div>
-                </motion.div>
+                  <h2 className="font-display text-2xl font-bold text-foreground mb-2">
+                    Verify Your Email
+                  </h2>
+                  <p className="text-sm text-muted-foreground mb-1">
+                    We sent a 6-digit code to
+                  </p>
+                  <p className="text-sm font-semibold text-primary mb-6">{email}</p>
 
-                <motion.div variants={itemVariants}>
-                  <label className="block text-xs font-medium text-muted-foreground mb-1.5">Password</label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      minLength={6}
-                      maxLength={72}
-                      className={`${inputClass} !pr-10`}
-                      placeholder="••••••••"
-                    />
-                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors">
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
+                  <div className="flex justify-center mb-6">
+                    <InputOTP
+                      maxLength={6}
+                      value={otpCode}
+                      onChange={(value) => setOtpCode(value)}
+                    >
+                      <InputOTPGroup>
+                        <InputOTPSlot index={0} />
+                        <InputOTPSlot index={1} />
+                        <InputOTPSlot index={2} />
+                        <InputOTPSlot index={3} />
+                        <InputOTPSlot index={4} />
+                        <InputOTPSlot index={5} />
+                      </InputOTPGroup>
+                    </InputOTP>
                   </div>
-                </motion.div>
 
-                {isLogin && (
-                  <motion.div variants={itemVariants} className="text-right">
-                    <button type="button" onClick={handleForgotPassword} className="text-xs text-muted-foreground hover:text-primary transition-colors">
-                      Forgot password?
-                    </button>
-                  </motion.div>
-                )}
-
-                <motion.div variants={itemVariants}>
                   <motion.button
-                    type="submit"
-                    disabled={loading}
+                    type="button"
+                    disabled={loading || otpCode.length !== 6}
+                    onClick={handleVerifyOtp}
                     whileHover={{ scale: 1.01 }}
                     whileTap={{ scale: 0.98 }}
-                    className="w-full bg-gradient-solar text-primary-foreground py-3 rounded-xl font-semibold flex items-center justify-center gap-2 hover:shadow-[0_0_30px_-5px_hsl(var(--primary)/0.4)] transition-all disabled:opacity-50"
+                    className="w-full bg-gradient-solar text-primary-foreground py-3 rounded-xl font-semibold flex items-center justify-center gap-2 hover:shadow-[0_0_30px_-5px_hsl(var(--primary)/0.4)] transition-all disabled:opacity-50 mb-4"
                   >
                     {loading ? (
                       <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: "linear" }} className="w-5 h-5 border-2 border-primary-foreground border-t-transparent rounded-full" />
                     ) : (
-                      <>
-                        {isLogin ? "Sign In" : "Create Account"} <ArrowRight className="w-4 h-4" />
-                      </>
+                      <>Verify & Continue <ArrowRight className="w-4 h-4" /></>
                     )}
                   </motion.button>
+
+                  <div className="flex items-center justify-center gap-1 text-sm">
+                    <span className="text-muted-foreground">Didn't get the code?</span>
+                    <button
+                      type="button"
+                      onClick={handleResendCode}
+                      disabled={loading}
+                      className="text-primary font-semibold hover:underline disabled:opacity-50"
+                    >
+                      Resend
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => { setShowOtpVerification(false); setOtpCode(""); }}
+                    className="mt-4 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    ← Back to sign up
+                  </button>
                 </motion.div>
-              </motion.form>
+              ) : (
+                /* Login / Signup View */
+                <motion.div key="auth-view">
+                  {/* Header */}
+                  <motion.div layout="position" className="text-center mb-6">
+                    <AnimatePresence mode="wait">
+                      <motion.h2
+                        key={isLogin ? "login" : "signup"}
+                        initial={{ opacity: 0, y: -10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 10 }}
+                        className="font-display text-2xl font-bold text-foreground"
+                      >
+                        {isLogin ? "Welcome Back" : "Create Account"}
+                      </motion.h2>
+                    </AnimatePresence>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      {isLogin ? "Sign in to access the CeeSol Calculator" : "Join CeeSol to get started"}
+                    </p>
+                  </motion.div>
+
+                  {/* Divider */}
+                  <div className="my-6 flex items-center gap-3">
+                    <div className="flex-1 h-px bg-border" />
+                    <span className="text-xs text-muted-foreground">or</span>
+                    <div className="flex-1 h-px bg-border" />
+                  </div>
+
+                  {/* Form */}
+                  <AnimatePresence mode="wait">
+                    <motion.form
+                      key={isLogin ? "login-form" : "signup-form"}
+                      variants={formVariants}
+                      initial="hidden"
+                      animate="visible"
+                      exit="exit"
+                      onSubmit={handleSubmit}
+                      className="space-y-4"
+                    >
+                      {!isLogin && (
+                        <>
+                          <motion.div variants={itemVariants}>
+                            <label className="block text-xs font-medium text-muted-foreground mb-1.5">Full Name</label>
+                            <div className="relative">
+                              <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                              <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={100} className={inputClass} placeholder="John Doe" />
+                            </div>
+                          </motion.div>
+                          <motion.div variants={itemVariants} className="grid grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-xs font-medium text-muted-foreground mb-1.5">Company</label>
+                              <div className="relative">
+                                <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                                <input type="text" value={company} onChange={(e) => setCompany(e.target.value)} maxLength={100} className={inputClass} placeholder="Optional" />
+                              </div>
+                            </div>
+                            <div>
+                              <label className="block text-xs font-medium text-muted-foreground mb-1.5">Phone</label>
+                              <div className="relative">
+                                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                                <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} className={inputClass} placeholder="Optional" />
+                              </div>
+                            </div>
+                          </motion.div>
+                        </>
+                      )}
+
+                      <motion.div variants={itemVariants}>
+                        <label className="block text-xs font-medium text-muted-foreground mb-1.5">Email</label>
+                        <div className="relative">
+                          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} maxLength={255} className={inputClass} placeholder="you@example.com" />
+                        </div>
+                      </motion.div>
+
+                      <motion.div variants={itemVariants}>
+                        <label className="block text-xs font-medium text-muted-foreground mb-1.5">Password</label>
+                        <div className="relative">
+                          <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                          <input
+                            type={showPassword ? "text" : "password"}
+                            required
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            minLength={6}
+                            maxLength={72}
+                            className={`${inputClass} !pr-10`}
+                            placeholder="••••••••"
+                          />
+                          <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors">
+                            {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
+                      </motion.div>
+
+                      {isLogin && (
+                        <motion.div variants={itemVariants} className="text-right">
+                          <button type="button" onClick={handleForgotPassword} className="text-xs text-muted-foreground hover:text-primary transition-colors">
+                            Forgot password?
+                          </button>
+                        </motion.div>
+                      )}
+
+                      <motion.div variants={itemVariants}>
+                        <motion.button
+                          type="submit"
+                          disabled={loading}
+                          whileHover={{ scale: 1.01 }}
+                          whileTap={{ scale: 0.98 }}
+                          className="w-full bg-gradient-solar text-primary-foreground py-3 rounded-xl font-semibold flex items-center justify-center gap-2 hover:shadow-[0_0_30px_-5px_hsl(var(--primary)/0.4)] transition-all disabled:opacity-50"
+                        >
+                          {loading ? (
+                            <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: "linear" }} className="w-5 h-5 border-2 border-primary-foreground border-t-transparent rounded-full" />
+                          ) : (
+                            <>
+                              {isLogin ? "Sign In" : "Create Account"} <ArrowRight className="w-4 h-4" />
+                            </>
+                          )}
+                        </motion.button>
+                      </motion.div>
+                    </motion.form>
+                  </AnimatePresence>
+
+                  {/* Toggle */}
+                  <motion.div layout="position" className="mt-6 text-center">
+                    <button onClick={() => setIsLogin(!isLogin)} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                      {isLogin ? "Don't have an account? " : "Already have an account? "}
+                      <span className="font-semibold text-primary">{isLogin ? "Sign Up" : "Sign In"}</span>
+                    </button>
+                  </motion.div>
+                </motion.div>
+              )}
             </AnimatePresence>
-
-            {/* Toggle */}
-            <motion.div layout="position" className="mt-6 text-center">
-              <button onClick={() => setIsLogin(!isLogin)} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                {isLogin ? "Don't have an account? " : "Already have an account? "}
-                <span className="font-semibold text-primary">{isLogin ? "Sign Up" : "Sign In"}</span>
-              </button>
-            </motion.div>
           </motion.div>
-
-          {/* Back link */}
         </motion.div>
       </div>
     </div>
