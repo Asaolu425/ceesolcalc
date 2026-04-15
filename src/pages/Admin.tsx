@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Users, FolderOpen, Mail, BarChart3, ArrowLeft, Loader2, Shield } from "lucide-react";
+import { Users, FolderOpen, Mail, BarChart3, ArrowLeft, Loader2, Shield, Trash2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 import cjLogo from "@/assets/cj-solar-logo.png";
 
 interface Profile {
@@ -38,13 +39,34 @@ interface ContactInquiry {
 type TabId = "overview" | "users" | "projects" | "inquiries";
 
 const Admin = () => {
-  const { isAdmin, loading: authLoading } = useAuth();
+  const { isAdmin, user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [projects, setProjects] = useState<SolarProject[]>([]);
   const [inquiries, setInquiries] = useState<ContactInquiry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
+
+  const handleDeleteUser = async (userId: string, displayName: string | null) => {
+    if (!confirm(`Are you sure you want to delete user "${displayName || 'Unknown'}"? This cannot be undone.`)) return;
+    setDeletingUserId(userId);
+    try {
+      const { data, error } = await supabase.functions.invoke('delete-user', {
+        body: { user_id: userId },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setProfiles((prev) => prev.filter((p) => p.user_id !== userId));
+      setProjects((prev) => prev.filter((p) => p.user_id !== userId));
+      toast({ title: "User deleted", description: `${displayName || 'User'} has been removed.` });
+    } catch (err: any) {
+      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
+    } finally {
+      setDeletingUserId(null);
+    }
+  };
 
   useEffect(() => {
     if (!authLoading && !isAdmin) {
@@ -165,6 +187,7 @@ const Admin = () => {
                         <th className="text-left px-4 py-3 font-semibold text-muted-foreground">Company</th>
                         <th className="text-left px-4 py-3 font-semibold text-muted-foreground">Phone</th>
                         <th className="text-left px-4 py-3 font-semibold text-muted-foreground">Joined</th>
+                        <th className="text-right px-4 py-3 font-semibold text-muted-foreground">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -174,10 +197,26 @@ const Admin = () => {
                           <td className="px-4 py-3 text-muted-foreground">{p.company_name || "—"}</td>
                           <td className="px-4 py-3 text-muted-foreground">{p.phone || "—"}</td>
                           <td className="px-4 py-3 text-muted-foreground">{new Date(p.created_at).toLocaleDateString()}</td>
+                          <td className="px-4 py-3 text-right">
+                            {p.user_id !== user?.id && (
+                              <button
+                                onClick={() => handleDeleteUser(p.user_id, p.display_name)}
+                                disabled={deletingUserId === p.user_id}
+                                className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors disabled:opacity-50"
+                                title="Delete user"
+                              >
+                                {deletingUserId === p.user_id ? (
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                  <Trash2 className="w-4 h-4" />
+                                )}
+                              </button>
+                            )}
+                          </td>
                         </tr>
                       ))}
                       {profiles.length === 0 && (
-                        <tr><td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">No users yet.</td></tr>
+                        <tr><td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">No users yet.</td></tr>
                       )}
                     </tbody>
                   </table>
