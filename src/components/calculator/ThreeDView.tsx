@@ -7,7 +7,6 @@ import InteriorComponents from "./three/InteriorComponents";
 import WiringSystem from "./three/WiringSystem";
 import RoofSolarPanels from "./three/RoofSolarPanels";
 import SunIndicator from "./three/SunIndicator";
-import ApplianceModels from "./three/ApplianceModels";
 import {
   Appliance,
   SystemConfig,
@@ -173,12 +172,6 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
                   depthM={HOUSE_DEPTH}
                   wallHeight={WALL_HEIGHT}
                 />
-                <ApplianceModels
-                  appliances={appliances}
-                  widthM={HOUSE_WIDTH}
-                  depthM={HOUSE_DEPTH}
-                  wallHeight={WALL_HEIGHT}
-                />
               </>
             ) : (
               <group position={[HOUSE_WIDTH / 2 + 1.5 + EQUIP_HOUSE_W / 2, 0, 0]}>
@@ -235,7 +228,6 @@ const ThreeDView = ({ components, roofWidthM, roofHeightM, roofType, roofPitchDe
         <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 sm:w-3 sm:h-1 rounded bg-orange-500 inline-block" /> DC (Inv→Battery)</span>
         <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 sm:w-3 sm:h-1 rounded bg-blue-500 inline-block" /> AC (Inv→DB)</span>
         <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 sm:w-3 sm:h-1 rounded bg-green-500 inline-block" /> Earth</span>
-        <span className="flex items-center gap-1"><span className="w-2.5 h-0.5 sm:w-3 sm:h-1 rounded bg-cyan-400 inline-block" /> Loads</span>
         <span className="hidden sm:inline ml-auto">🖱️ Drag: Orbit · Scroll: Zoom · Right-drag: Pan</span>
       </div>
     </div>
