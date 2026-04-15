@@ -187,6 +187,7 @@ const Admin = () => {
                         <th className="text-left px-4 py-3 font-semibold text-muted-foreground">Company</th>
                         <th className="text-left px-4 py-3 font-semibold text-muted-foreground">Phone</th>
                         <th className="text-left px-4 py-3 font-semibold text-muted-foreground">Joined</th>
+                        <th className="text-right px-4 py-3 font-semibold text-muted-foreground">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -196,10 +197,26 @@ const Admin = () => {
                           <td className="px-4 py-3 text-muted-foreground">{p.company_name || "—"}</td>
                           <td className="px-4 py-3 text-muted-foreground">{p.phone || "—"}</td>
                           <td className="px-4 py-3 text-muted-foreground">{new Date(p.created_at).toLocaleDateString()}</td>
+                          <td className="px-4 py-3 text-right">
+                            {p.user_id !== user?.id && (
+                              <button
+                                onClick={() => handleDeleteUser(p.user_id, p.display_name)}
+                                disabled={deletingUserId === p.user_id}
+                                className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors disabled:opacity-50"
+                                title="Delete user"
+                              >
+                                {deletingUserId === p.user_id ? (
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                  <Trash2 className="w-4 h-4" />
+                                )}
+                              </button>
+                            )}
+                          </td>
                         </tr>
                       ))}
                       {profiles.length === 0 && (
-                        <tr><td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">No users yet.</td></tr>
+                        <tr><td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">No users yet.</td></tr>
                       )}
                     </tbody>
                   </table>
