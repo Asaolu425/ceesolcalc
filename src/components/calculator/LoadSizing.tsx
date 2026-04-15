@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { motion } from "framer-motion";
-import { Plus, Trash2, Zap, BookOpen, ChevronDown, Camera } from "lucide-react";
+import { useState, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Plus, Trash2, Zap, BookOpen, ChevronDown, Camera, Search, Loader2, Globe, CheckCircle2 } from "lucide-react";
 import AIApplianceScanner from "./AIApplianceScanner";
 import {
   Appliance,
@@ -10,6 +10,16 @@ import {
   totalRunningLoad,
   generateId,
 } from "@/lib/solar-calculations";
+import { useToast } from "@/hooks/use-toast";
+
+interface WattageResult {
+  name: string;
+  brand: string;
+  watts: number;
+  confidence: "high" | "medium" | "low";
+  hours_per_day: number;
+  notes: string;
+}
 
 interface Props {
   appliances: Appliance[];
