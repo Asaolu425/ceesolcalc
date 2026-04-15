@@ -575,7 +575,7 @@ async function refineCandidates(apiKey: string, candidates: RawDetectedAppliance
   }));
 
   const data = await callLovableAI(apiKey, {
-    model: "google/gemini-3-flash-preview",
+    model: "openai/gpt-5",
     temperature: 0.1,
     messages: [
       { role: "system", content: REFINEMENT_SYSTEM_PROMPT },
