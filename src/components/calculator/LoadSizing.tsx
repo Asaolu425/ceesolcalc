@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { motion } from "framer-motion";
-import { Plus, Trash2, Zap, BookOpen, ChevronDown, Camera } from "lucide-react";
+import { useState, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Plus, Trash2, Zap, BookOpen, ChevronDown, Camera, Search, Loader2, Globe, CheckCircle2 } from "lucide-react";
 import AIApplianceScanner from "./AIApplianceScanner";
 import {
   Appliance,
@@ -10,6 +10,16 @@ import {
   totalRunningLoad,
   generateId,
 } from "@/lib/solar-calculations";
+import { useToast } from "@/hooks/use-toast";
+
+interface WattageResult {
+  name: string;
+  brand: string;
+  watts: number;
+  confidence: "high" | "medium" | "low";
+  hours_per_day: number;
+  notes: string;
+}
 
 interface Props {
   appliances: Appliance[];
@@ -75,6 +85,43 @@ const LoadSizing = ({ appliances, setAppliances }: Props) => {
   const [showLibrary, setShowLibrary] = useState(false);
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
   const [showScanner, setShowScanner] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [searchResults, setSearchResults] = useState<WattageResult[]>([]);
+  const { toast } = useToast();
+
+  const handleAISearch = useCallback(async () => {
+    if (!searchQuery.trim() || searchQuery.trim().length < 2) return;
+    setSearching(true);
+    setSearchResults([]);
+    try {
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+      const resp = await fetch(`${supabaseUrl}/functions/v1/search-appliance-wattage`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${anonKey}`,
+        },
+        body: JSON.stringify({ query: searchQuery.trim() }),
+      });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({ error: "Search failed" }));
+        throw new Error(err.error || `Error ${resp.status}`);
+      }
+      const data = await resp.json();
+      setSearchResults(data.results || []);
+      if (!data.results?.length) {
+        toast({ title: "No results found", description: "Try a different search term.", variant: "destructive" });
+      }
+    } catch (err: any) {
+      console.error("AI search error:", err);
+      toast({ title: "Search failed", description: err.message, variant: "destructive" });
+    } finally {
+      setSearching(false);
+    }
+  }, [searchQuery, toast]);
 
   const handleScannerAdd = (newAppliances: Appliance[]) => {
     setAppliances([...appliances, ...newAppliances]);
@@ -126,19 +173,25 @@ const LoadSizing = ({ appliances, setAppliances }: Props) => {
         </h3>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <button
-            onClick={() => { setShowScanner(true); setShowLibrary(false); setShowPresets(false); }}
+            onClick={() => { setShowScanner(true); setShowLibrary(false); setShowPresets(false); setShowSearch(false); }}
             className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-primary-foreground bg-gradient-solar hover:opacity-90 transition-opacity px-2.5 sm:px-3 py-1.5 rounded-lg"
           >
             <Camera className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> AI Scan
           </button>
           <button
-            onClick={() => { setShowLibrary(!showLibrary); setShowPresets(false); }}
+            onClick={() => { setShowSearch(!showSearch); setShowLibrary(false); setShowPresets(false); setSearchResults([]); setSearchQuery(""); }}
+            className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-primary-foreground bg-gradient-to-r from-blue-600 to-cyan-500 hover:opacity-90 transition-opacity px-2.5 sm:px-3 py-1.5 rounded-lg"
+          >
+            <Globe className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> AI Search
+          </button>
+          <button
+            onClick={() => { setShowLibrary(!showLibrary); setShowPresets(false); setShowSearch(false); }}
             className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-accent hover:text-accent/80 transition-colors px-2.5 sm:px-3 py-1.5 border border-accent/20 rounded-lg"
           >
             <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Library
           </button>
           <button
-            onClick={() => { setShowPresets(!showPresets); setShowLibrary(false); }}
+            onClick={() => { setShowPresets(!showPresets); setShowLibrary(false); setShowSearch(false); }}
             className="flex items-center gap-1.5 text-xs sm:text-sm font-medium text-primary hover:text-primary/80 transition-colors px-2.5 sm:px-3 py-1.5 border border-primary/20 rounded-lg"
           >
             <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Quick Add
@@ -151,6 +204,104 @@ const LoadSizing = ({ appliances, setAppliances }: Props) => {
           </button>
         </div>
       </div>
+
+      {/* AI Wattage Search */}
+      <AnimatePresence>
+        {showSearch && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="bg-gradient-to-br from-blue-500/5 to-cyan-500/5 border border-blue-500/20 rounded-xl p-4 space-y-3"
+          >
+            <div className="flex items-center gap-2 mb-1">
+              <Globe className="w-4 h-4 text-blue-400" />
+              <p className="text-sm font-medium text-foreground">AI Wattage Search</p>
+              <span className="text-[10px] bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-full px-2 py-0.5">AI-Powered</span>
+            </div>
+            <p className="text-xs text-muted-foreground">Type an appliance name, brand, or model to find its wattage (e.g. "LG 32 inch TV", "Samsung 1.5HP AC")</p>
+            <form onSubmit={(e) => { e.preventDefault(); handleAISearch(); }} className="flex gap-2">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="e.g. LG 32 inches TV watts"
+                className="flex-1 px-3 py-2.5 rounded-lg border border-border bg-background text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+              />
+              <button
+                type="submit"
+                disabled={searching || searchQuery.trim().length < 2}
+                className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-blue-600 text-white font-medium text-sm hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                Search
+              </button>
+            </form>
+
+            {/* Search Results */}
+            {searchResults.length > 0 && (
+              <div className="space-y-2 pt-1">
+                <p className="text-xs font-medium text-muted-foreground">Results — tap to add:</p>
+                {searchResults.map((r, i) => {
+                  const confColors = {
+                    high: "border-green-500/30 bg-green-500/5",
+                    medium: "border-yellow-500/30 bg-yellow-500/5",
+                    low: "border-orange-500/30 bg-orange-500/5",
+                  };
+                  return (
+                    <motion.button
+                      key={i}
+                      initial={{ opacity: 0, y: 5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: i * 0.05 }}
+                      onClick={() => {
+                        setAppliances([...appliances, {
+                          id: generateId(),
+                          name: r.name,
+                          quantity: 1,
+                          watts: r.watts,
+                          hoursPerDay: r.hours_per_day,
+                        }]);
+                        toast({ title: `Added ${r.name}`, description: `${r.watts}W · ${r.hours_per_day} hrs/day` });
+                      }}
+                      className={`w-full text-left border rounded-lg p-3 hover:border-primary/50 transition-all ${confColors[r.confidence]}`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-semibold text-sm text-foreground">{r.name}</span>
+                            <span className={`text-[10px] font-medium rounded-full px-2 py-0.5 ${
+                              r.confidence === "high" ? "bg-green-500/10 text-green-500" :
+                              r.confidence === "medium" ? "bg-yellow-500/10 text-yellow-500" :
+                              "bg-orange-500/10 text-orange-500"
+                            }`}>
+                              {r.confidence === "high" ? "✓ High" : r.confidence === "medium" ? "~ Medium" : "? Low"} confidence
+                            </span>
+                          </div>
+                          {r.notes && <p className="text-xs text-muted-foreground mt-1">{r.notes}</p>}
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="font-bold text-primary text-lg">{r.watts}W</p>
+                          <p className="text-[10px] text-muted-foreground">{r.hours_per_day} hrs/day</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 mt-1.5 text-[10px] text-primary">
+                        <Plus className="w-3 h-3" /> Tap to add
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            )}
+
+            {searching && (
+              <div className="flex items-center justify-center gap-2 py-4 text-sm text-muted-foreground">
+                <Loader2 className="w-4 h-4 animate-spin" /> Searching AI knowledge base...
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Appliance Library */}
       {showLibrary && (
