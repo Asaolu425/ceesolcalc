@@ -85,6 +85,43 @@ const LoadSizing = ({ appliances, setAppliances }: Props) => {
   const [showLibrary, setShowLibrary] = useState(false);
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
   const [showScanner, setShowScanner] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [searchResults, setSearchResults] = useState<WattageResult[]>([]);
+  const { toast } = useToast();
+
+  const handleAISearch = useCallback(async () => {
+    if (!searchQuery.trim() || searchQuery.trim().length < 2) return;
+    setSearching(true);
+    setSearchResults([]);
+    try {
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+      const resp = await fetch(`${supabaseUrl}/functions/v1/search-appliance-wattage`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${anonKey}`,
+        },
+        body: JSON.stringify({ query: searchQuery.trim() }),
+      });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({ error: "Search failed" }));
+        throw new Error(err.error || `Error ${resp.status}`);
+      }
+      const data = await resp.json();
+      setSearchResults(data.results || []);
+      if (!data.results?.length) {
+        toast({ title: "No results found", description: "Try a different search term.", variant: "destructive" });
+      }
+    } catch (err: any) {
+      console.error("AI search error:", err);
+      toast({ title: "Search failed", description: err.message, variant: "destructive" });
+    } finally {
+      setSearching(false);
+    }
+  }, [searchQuery, toast]);
 
   const handleScannerAdd = (newAppliances: Appliance[]) => {
     setAppliances([...appliances, ...newAppliances]);
