@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Camera, Upload, X, Loader2, CheckCircle2, AlertCircle, Info, Plus, Pencil, Sparkles, Shield, Eye, Zap } from "lucide-react";
+import { Camera, Upload, X, Loader2, CheckCircle2, AlertCircle, Info, Plus, Pencil, Sparkles, Shield, Eye, Zap, ZoomIn, ZoomOut } from "lucide-react";
 import { Appliance, generateId } from "@/lib/solar-calculations";
 import { useToast } from "@/hooks/use-toast";
 
@@ -56,6 +56,7 @@ const AIApplianceScanner = ({ onAddAppliances, onClose }: Props) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const { toast } = useToast();
+  const [zoomLevel, setZoomLevel] = useState(1);
 
   const processImage = useCallback(async (base64: string, mimeType: string) => {
     setScanning(true);
@@ -134,6 +135,7 @@ const AIApplianceScanner = ({ onAddAppliances, onClose }: Props) => {
       });
       streamRef.current = stream;
       setCameraActive(true);
+      setZoomLevel(1);
       // Attach stream after state update via setTimeout to ensure video element is rendered
       setTimeout(() => {
         if (videoRef.current && streamRef.current) {
@@ -157,6 +159,7 @@ const AIApplianceScanner = ({ onAddAppliances, onClose }: Props) => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     setCameraActive(false);
+    setZoomLevel(1);
   }, []);
 
   const capturePhoto = useCallback(() => {
@@ -213,7 +216,7 @@ const AIApplianceScanner = ({ onAddAppliances, onClose }: Props) => {
   const selectedCount = result?.appliances.filter((a) => a.selected).length || 0;
 
   return (
-    <div className="fixed inset-0 z-[100] bg-background/95 backdrop-blur-md flex flex-col">
+    <div className="fixed inset-0 z-[100] bg-background/95 backdrop-blur-md flex flex-col" style={{ touchAction: "pan-y" }}>
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-card/80">
         <div className="flex items-center gap-2">
@@ -230,11 +233,38 @@ const AIApplianceScanner = ({ onAddAppliances, onClose }: Props) => {
         {!result && !scanning && (
           <div className="flex flex-col items-center justify-center p-6 gap-6 min-h-[60vh]">
             {cameraActive ? (
-              <div className="w-full max-w-lg relative">
-                <video ref={videoRef} className="w-full rounded-xl border border-border" playsInline muted />
+              <div className="w-full max-w-lg relative flex flex-col gap-3">
+                {/* Fixed-height camera container with overflow hidden for zoom */}
+                <div className="relative w-full rounded-xl border border-border overflow-hidden bg-black" style={{ height: "clamp(280px, 50vh, 400px)", touchAction: "none" }}>
+                  <video
+                    ref={videoRef}
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-150"
+                    style={{ transform: `scale(${zoomLevel})` }}
+                    playsInline
+                    muted
+                  />
+                </div>
                 <canvas ref={canvasRef} className="hidden" />
-                <div className="flex justify-center gap-4 mt-4">
-                  <button onClick={capturePhoto} className="flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors">
+
+                {/* Zoom slider */}
+                <div className="flex items-center gap-3 px-2">
+                  <ZoomOut className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                  <input
+                    type="range"
+                    min="1"
+                    max="4"
+                    step="0.1"
+                    value={zoomLevel}
+                    onChange={(e) => setZoomLevel(parseFloat(e.target.value))}
+                    className="flex-1 h-1.5 accent-primary cursor-pointer"
+                  />
+                  <ZoomIn className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                  <span className="text-xs text-muted-foreground w-10 text-right font-mono">{zoomLevel.toFixed(1)}×</span>
+                </div>
+
+                {/* Action buttons */}
+                <div className="flex justify-center gap-4">
+                  <button onClick={capturePhoto} className="flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors shadow-lg">
                     <Camera className="w-5 h-5" /> Capture
                   </button>
                   <button onClick={stopCamera} className="flex items-center gap-2 px-4 py-3 rounded-xl border border-border text-muted-foreground hover:bg-secondary transition-colors">
