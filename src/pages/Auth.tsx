@@ -65,8 +65,8 @@ const Auth = () => {
           },
         });
         if (error) throw error;
-        setShowOtpVerification(true);
-        toast({ title: "Verification code sent!", description: "Check your email for the 6-digit code." });
+        toast({ title: "Account created!", description: "Welcome to CeeSol." });
+        navigate("/calculator");
       }
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
