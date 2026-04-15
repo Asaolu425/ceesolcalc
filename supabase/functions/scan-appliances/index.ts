@@ -243,16 +243,85 @@ const SYSTEM_PROMPT = `You are an expert appliance energy analyst with deep know
 
 ## DETECTION RULES
 
-1. **Count EVERY visible appliance** — even partially visible ones. Include wall-mounted, ceiling-mounted, and floor-standing items.
+1. **Count only clearly visible appliances** — include partially visible items only when the category is still reasonably clear.
 2. **Check for multiples** — count identical items (e.g., 4 LED bulbs on a ceiling, 2 fans).
-3. **Look for hidden appliances** — chargers plugged into outlets, routers on shelves, decoders near TVs, UPS units under desks.
+3. **Do NOT infer hidden appliances** — only include chargers, routers, decoders, UPS units, or other small devices if they are visibly identifiable.
 4. **Assess the SIZE of each appliance** to pick the right wattage sub-category (e.g., 32" vs 55" TV, single vs double door fridge).
 5. **Read ALL text on labels** — wattage, voltage, current, model numbers, energy ratings.
 6. **For inverter/energy-efficient models**: Note reduced wattage vs conventional.
 7. **Nigerian usage context**: Estimate hours based on typical Nigerian household patterns (e.g., fans run 10-18hrs, fridge 24hrs but compressor cycles ~8hrs equivalent, TV 6-10hrs, lights 6-10hrs).
-8. **If multiple similar items visible**, list each separately with individual quantities.
-9. **Never skip an appliance** — even if confidence is low, include it.
-10. **For rooms with obvious missing appliances** (e.g., kitchen with no fridge visible), do NOT add imaginary items — only report what you SEE.`;
+8. **If multiple similar items are visible**, combine them only when they are clearly the same item and use quantity.
+9. **If evidence is weak, omit the item instead of guessing**.
+10. **Accuracy is more important than completeness** — never invent appliances that are not visually supported.`;
+
+type ConfidenceLevel = "high" | "medium" | "low";
+type SourceType = "ocr" | "brand_lookup" | "ai_estimate";
+
+type RawDetectedAppliance = {
+  name?: string;
+  brand?: string;
+  model?: string;
+  detectedWatts?: number;
+  ocrWatts?: number;
+  confidenceLevel?: ConfidenceLevel;
+  source?: SourceType;
+  quantity?: number;
+  estimatedHoursPerDay?: number;
+  notes?: string;
+  subcategory?: string;
+  labelText?: string;
+  visibleEvidence?: string;
+  sizeEstimate?: string;
+};
+
+type Refinement = {
+  index: number;
+  keep: boolean;
+  verifiedName: string;
+  verifiedWatts: number;
+  verifiedHoursPerDay: number;
+  verifiedConfidence: ConfidenceLevel;
+  reason: string;
+};
+
+class HttpError extends Error {
+  status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const CONFIDENCE_RANK: Record<ConfidenceLevel, number> = {
+  low: 1,
+  medium: 2,
+  high: 3,
+};
+
+const GENERIC_APPLIANCE_NAMES = new Set([
+  "appliance",
+  "device",
+  "electrical item",
+  "item",
+  "gadget",
+  "unknown",
+  "unknown appliance",
+  "unknown device",
+  "electronics",
+]);
+
+const REFINEMENT_SYSTEM_PROMPT = `You verify appliance detections extracted from a room photo for solar sizing.
+
+Your goal is ACCURACY, not coverage.
+
+Rules:
+- Prefer OCR/label evidence over visual guesses.
+- Use brand/model/size clues to correct wattage when OCR is missing.
+- Do not invent hidden devices.
+- If an item is too uncertain or likely hallucinated, set keep=false.
+- Use realistic Nigerian residential hours_per_day.
+- Return one refinement object for every input index.`;
 
 const toolDefinition = {
   type: "function" as const,
@@ -278,6 +347,9 @@ const toolDefinition = {
               estimatedHoursPerDay: { type: "number", description: "Typical daily usage hours in Nigerian household context" },
               notes: { type: "string", description: "Observations: label readings, size estimates, inverter-type, energy rating, visible damage, etc." },
               subcategory: { type: "string", description: "Specific subcategory (e.g. 'Standing Fan 18 inch', 'Chest Freezer 300L', 'Inverter AC')" },
+               labelText: { type: "string", description: "Exact visible label/spec text if readable. Empty string if none." },
+               visibleEvidence: { type: "string", description: "Short description of visual evidence that proves the appliance exists in the image." },
+               sizeEstimate: { type: "string", description: "Estimated physical size/capacity if relevant (e.g. '32 inch', '1.5HP', '200L'). Empty string if not applicable." },
             },
             required: ["name", "detectedWatts", "confidenceLevel", "source", "quantity", "estimatedHoursPerDay"],
             additionalProperties: false,
@@ -291,6 +363,255 @@ const toolDefinition = {
     },
   },
 };
+
+const refinementToolDefinition = {
+  type: "function" as const,
+  function: {
+    name: "refine_detected_appliances",
+    description: "Validate detected appliances and return a refined wattage estimate for each one",
+    parameters: {
+      type: "object",
+      properties: {
+        refinements: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              index: { type: "number" },
+              keep: { type: "boolean" },
+              verifiedName: { type: "string" },
+              verifiedWatts: { type: "number" },
+              verifiedHoursPerDay: { type: "number" },
+              verifiedConfidence: { type: "string", enum: ["high", "medium", "low"] },
+              reason: { type: "string" },
+            },
+            required: ["index", "keep", "verifiedName", "verifiedWatts", "verifiedHoursPerDay", "verifiedConfidence", "reason"],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["refinements"],
+      additionalProperties: false,
+    },
+  },
+};
+
+function normalizeText(value: string | undefined | null) {
+  return (value || "").trim();
+}
+
+function parseFiniteNumber(value: unknown, fallback = 0) {
+  const parsed = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function clampWatts(value: unknown) {
+  const parsed = Math.round(parseFiniteNumber(value, 0));
+  if (parsed < 0 || parsed > 10000) return 0;
+  return parsed;
+}
+
+function clampHours(value: unknown) {
+  const parsed = parseFiniteNumber(value, 0);
+  if (parsed <= 0) return 1;
+  if (parsed > 24) return 24;
+  return Math.round(parsed * 10) / 10;
+}
+
+function confidenceRank(value: ConfidenceLevel | undefined) {
+  return CONFIDENCE_RANK[value || "low"];
+}
+
+function combineTextParts(...parts: Array<string | undefined>) {
+  return parts
+    .map((part) => normalizeText(part))
+    .filter(Boolean)
+    .join(" | ");
+}
+
+function extractWattsFromEvidence(text: string) {
+  if (!text) return 0;
+
+  const normalized = text.replace(/,/g, " ");
+
+  const kwMatch = normalized.match(/(\d+(?:\.\d+)?)\s*k\s*w\b/i) || normalized.match(/(\d+(?:\.\d+)?)\s*kw\b/i);
+  if (kwMatch) return clampWatts(parseFloat(kwMatch[1]) * 1000);
+
+  const wattMatch = normalized.match(/(\d+(?:\.\d+)?)\s*w(?:atts?)?\b/i);
+  if (wattMatch) return clampWatts(parseFloat(wattMatch[1]));
+
+  const hpMatch = normalized.match(/(\d+(?:\.\d+)?)\s*hp\b/i);
+  if (hpMatch) return clampWatts(parseFloat(hpMatch[1]) * 746);
+
+  const btuMatch = normalized.match(/(\d+(?:\.\d+)?)\s*btu\b/i);
+  if (btuMatch) return clampWatts(parseFloat(btuMatch[1]) / 3.412);
+
+  const voltsMatch = normalized.match(/(\d+(?:\.\d+)?)\s*v\b/i);
+  const ampsMatch = normalized.match(/(\d+(?:\.\d+)?)\s*a\b/i);
+  if (voltsMatch && ampsMatch) {
+    return clampWatts(parseFloat(voltsMatch[1]) * parseFloat(ampsMatch[1]));
+  }
+
+  return 0;
+}
+
+function sanitizeCandidate(candidate: RawDetectedAppliance): RawDetectedAppliance {
+  const confidenceLevel: ConfidenceLevel = ["high", "medium", "low"].includes(String(candidate.confidenceLevel))
+    ? candidate.confidenceLevel as ConfidenceLevel
+    : "low";
+
+  const source: SourceType = ["ocr", "brand_lookup", "ai_estimate"].includes(String(candidate.source))
+    ? candidate.source as SourceType
+    : "ai_estimate";
+
+  return {
+    name: normalizeText(candidate.name),
+    brand: normalizeText(candidate.brand),
+    model: normalizeText(candidate.model),
+    detectedWatts: clampWatts(candidate.detectedWatts),
+    ocrWatts: clampWatts(candidate.ocrWatts),
+    confidenceLevel,
+    source,
+    quantity: Math.max(1, Math.round(parseFiniteNumber(candidate.quantity, 1))),
+    estimatedHoursPerDay: clampHours(candidate.estimatedHoursPerDay),
+    notes: normalizeText(candidate.notes),
+    subcategory: normalizeText(candidate.subcategory),
+    labelText: normalizeText(candidate.labelText),
+    visibleEvidence: normalizeText(candidate.visibleEvidence),
+    sizeEstimate: normalizeText(candidate.sizeEstimate),
+  };
+}
+
+function mergeDuplicateCandidates(candidates: RawDetectedAppliance[]) {
+  const merged = new Map<string, RawDetectedAppliance>();
+
+  for (const rawCandidate of candidates) {
+    const candidate = sanitizeCandidate(rawCandidate);
+    const key = [
+      normalizeText(candidate.name).toLowerCase(),
+      normalizeText(candidate.brand).toLowerCase(),
+      normalizeText(candidate.model).toLowerCase(),
+      normalizeText(candidate.subcategory).toLowerCase(),
+      String(candidate.ocrWatts || candidate.detectedWatts || 0),
+    ].join("|");
+
+    const existing = merged.get(key);
+    if (!existing) {
+      merged.set(key, candidate);
+      continue;
+    }
+
+    const useCandidate = confidenceRank(candidate.confidenceLevel) > confidenceRank(existing.confidenceLevel);
+    const preferred = useCandidate ? candidate : existing;
+    const secondary = useCandidate ? existing : candidate;
+
+    merged.set(key, {
+      ...preferred,
+      quantity: Math.max(1, parseFiniteNumber(existing.quantity, 1) + parseFiniteNumber(candidate.quantity, 1)),
+      notes: combineTextParts(preferred.notes, secondary.notes),
+      labelText: combineTextParts(preferred.labelText, secondary.labelText),
+      visibleEvidence: combineTextParts(preferred.visibleEvidence, secondary.visibleEvidence),
+      sizeEstimate: preferred.sizeEstimate || secondary.sizeEstimate,
+    });
+  }
+
+  return Array.from(merged.values());
+}
+
+function shouldDiscardCandidate(candidate: RawDetectedAppliance, refinement: Refinement | undefined, finalWatts: number) {
+  const normalizedName = normalizeText(candidate.name).toLowerCase();
+
+  if (!normalizedName || GENERIC_APPLIANCE_NAMES.has(normalizedName)) return true;
+  if (!finalWatts) return true;
+  if (refinement && !refinement.keep) return true;
+
+  return false;
+}
+
+async function callLovableAI(apiKey: string, body: Record<string, unknown>) {
+  const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    if (response.status === 429) {
+      throw new HttpError(429, "Rate limited. Please wait a moment and try again.");
+    }
+
+    if (response.status === 402) {
+      throw new HttpError(402, "AI service temporarily unavailable.");
+    }
+
+    const message = await response.text();
+    console.error("AI gateway error:", response.status, message);
+    throw new HttpError(500, "AI analysis failed");
+  }
+
+  return response.json();
+}
+
+async function refineCandidates(apiKey: string, candidates: RawDetectedAppliance[]) {
+  if (!candidates.length) return new Map<number, Refinement>();
+
+  const payload = candidates.map((candidate, index) => ({
+    index,
+    name: candidate.name,
+    brand: candidate.brand,
+    model: candidate.model,
+    subcategory: candidate.subcategory,
+    detectedWatts: candidate.detectedWatts,
+    ocrWatts: candidate.ocrWatts,
+    estimatedHoursPerDay: candidate.estimatedHoursPerDay,
+    quantity: candidate.quantity,
+    sizeEstimate: candidate.sizeEstimate,
+    labelText: candidate.labelText,
+    visibleEvidence: candidate.visibleEvidence,
+    notes: candidate.notes,
+  }));
+
+  const data = await callLovableAI(apiKey, {
+    model: "google/gemini-3-flash-preview",
+    temperature: 0.1,
+    messages: [
+      { role: "system", content: REFINEMENT_SYSTEM_PROMPT },
+      {
+        role: "user",
+        content: `Refine these appliance detections and return one refinement for each index:\n${JSON.stringify(payload, null, 2)}`,
+      },
+    ],
+    tools: [refinementToolDefinition],
+    tool_choice: { type: "function", function: { name: "refine_detected_appliances" } },
+  });
+
+  const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
+  if (!toolCall?.function?.arguments) return new Map<number, Refinement>();
+
+  const parsed = JSON.parse(toolCall.function.arguments);
+  const refinementMap = new Map<number, Refinement>();
+
+  for (const refinement of parsed.refinements || []) {
+    if (!Number.isInteger(refinement.index)) continue;
+
+    refinementMap.set(refinement.index, {
+      index: refinement.index,
+      keep: Boolean(refinement.keep),
+      verifiedName: normalizeText(refinement.verifiedName),
+      verifiedWatts: clampWatts(refinement.verifiedWatts),
+      verifiedHoursPerDay: clampHours(refinement.verifiedHoursPerDay),
+      verifiedConfidence: ["high", "medium", "low"].includes(String(refinement.verifiedConfidence))
+        ? refinement.verifiedConfidence as ConfidenceLevel
+        : "low",
+      reason: normalizeText(refinement.reason),
+    });
+  }
+
+  return refinementMap;
+}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -310,73 +631,44 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const response = await fetch(
-      "https://ai.gateway.lovable.dev/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "google/gemini-2.5-pro",
-          messages: [
-            { role: "system", content: SYSTEM_PROMPT },
+    const data = await callLovableAI(LOVABLE_API_KEY, {
+      model: "google/gemini-2.5-pro",
+      temperature: 0.1,
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
+        {
+          role: "user",
+          content: [
             {
-              role: "user",
-              content: [
-                {
-                  type: "text",
-                  text: `Analyze this image with extreme thoroughness. 
+              type: "text",
+              text: `Analyze this image carefully for appliance detection.
 
 STEP 1: Scan the ENTIRE image systematically — left to right, top to bottom, foreground to background.
-STEP 2: For EACH appliance found:
-  - Try to read any power label, nameplate, or sticker (Watts, Volts, Amps, BTU, HP)
+STEP 2: Include ONLY clearly visible appliances or labels. Never invent hidden or implied devices.
+STEP 3: For EACH appliance found:
+  - Read any visible power label, nameplate, or sticker (Watts, Volts, Amps, BTU, HP)
+  - Capture the exact readable label text when possible
   - Identify brand logo or name
   - Estimate physical size (screen inches, fridge liters, fan inches, AC HP)
-  - Determine the specific subcategory from the database
-STEP 3: Check for commonly missed items: light bulbs, chargers in outlets, routers, decoders, extension boards, wall clocks, security cameras.
-STEP 4: Count duplicates carefully (e.g., number of bulbs on ceiling, chairs with phone chargers).
+  - Describe the visible evidence proving the appliance is present
+STEP 4: Count duplicates carefully and use quantity instead of repeating identical items.
+STEP 5: If an object is too unclear to identify with confidence, leave it out.
 
-Return ALL detected appliances with maximum detail.`,
-                },
-                {
-                  type: "image_url",
-                  image_url: {
-                    url: `data:${mimeType || "image/jpeg"};base64,${imageBase64}`,
-                  },
-                },
-              ],
+Return only visually supported appliances with maximum precision.`,
+            },
+            {
+              type: "image_url",
+              image_url: {
+                url: `data:${mimeType || "image/jpeg"};base64,${imageBase64}`,
+              },
             },
           ],
-          tools: [toolDefinition],
-          tool_choice: { type: "function", function: { name: "report_detected_appliances" } },
-        }),
-      }
-    );
+        },
+      ],
+      tools: [toolDefinition],
+      tool_choice: { type: "function", function: { name: "report_detected_appliances" } },
+    });
 
-    if (!response.ok) {
-      if (response.status === 429) {
-        return new Response(
-          JSON.stringify({ error: "Rate limited. Please wait a moment and try again." }),
-          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-      if (response.status === 402) {
-        return new Response(
-          JSON.stringify({ error: "AI service temporarily unavailable." }),
-          { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-      const t = await response.text();
-      console.error("AI gateway error:", response.status, t);
-      return new Response(
-        JSON.stringify({ error: "AI analysis failed" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const data = await response.json();
     const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
 
     if (!toolCall) {
@@ -387,30 +679,51 @@ Return ALL detected appliances with maximum detail.`,
     }
 
     const result = JSON.parse(toolCall.function.arguments);
+    const mergedCandidates = mergeDuplicateCandidates(result.appliances || []);
+    const refinementMap = await refineCandidates(LOVABLE_API_KEY, mergedCandidates);
 
-    // Post-process: apply best wattage from the hybrid pipeline
-    const processed = (result.appliances || []).map((a: any) => {
-      let finalWatts = a.detectedWatts;
-      let finalSource = a.source;
-      let finalConfidence = a.confidenceLevel;
+    const processed = mergedCandidates.flatMap((candidate, index) => {
+      const refinement = refinementMap.get(index);
+      const evidenceWatts = extractWattsFromEvidence(
+        combineTextParts(candidate.labelText, candidate.notes, candidate.sizeEstimate)
+      );
 
-      // If OCR found exact wattage, prefer it
-      if (a.ocrWatts && a.ocrWatts > 0) {
-        finalWatts = a.ocrWatts;
+      let finalWatts = candidate.detectedWatts || 0;
+      let finalSource: SourceType = candidate.source || "ai_estimate";
+      let finalConfidence: ConfidenceLevel = candidate.confidenceLevel || "low";
+      let finalHours = candidate.estimatedHoursPerDay || 1;
+
+      if (candidate.ocrWatts && candidate.ocrWatts > 0) {
+        finalWatts = candidate.ocrWatts;
         finalSource = "ocr";
         finalConfidence = "high";
+      } else if (evidenceWatts > 0) {
+        finalWatts = evidenceWatts;
+        finalSource = "ocr";
+        finalConfidence = candidate.labelText ? "high" : "medium";
+      } else if (refinement?.verifiedWatts) {
+        finalWatts = refinement.verifiedWatts;
+        finalSource = candidate.brand || candidate.model ? "brand_lookup" : "ai_estimate";
+        finalConfidence = refinement.verifiedConfidence;
       }
 
-      return {
-        ...a,
-        brand: a.brand || "",
-        model: a.model || "",
-        notes: a.notes || "",
-        subcategory: a.subcategory || "",
+      if (refinement?.verifiedHoursPerDay) {
+        finalHours = refinement.verifiedHoursPerDay;
+      }
+
+      if (shouldDiscardCandidate(candidate, refinement, finalWatts)) {
+        return [];
+      }
+
+      return [{
+        ...candidate,
+        name: refinement?.verifiedName || candidate.name || "Appliance",
+        notes: combineTextParts(candidate.notes, refinement?.reason),
         finalWatts,
         finalSource,
         finalConfidence,
-      };
+        estimatedHoursPerDay: finalHours,
+      }];
     });
 
     return new Response(
@@ -423,9 +736,10 @@ Return ALL detected appliances with maximum detail.`,
     );
   } catch (e) {
     console.error("scan-appliances error:", e);
+    const status = e instanceof HttpError ? e.status : 500;
     return new Response(
       JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });
