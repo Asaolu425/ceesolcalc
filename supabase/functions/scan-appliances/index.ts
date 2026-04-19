@@ -804,23 +804,34 @@ Return only visually supported appliances with maximum precision.`,
         combineTextParts(candidate.labelText, candidate.notes, candidate.sizeEstimate)
       );
 
+      const finalName = refinement?.verifiedName || candidate.name || "Appliance";
+
       let finalWatts = candidate.detectedWatts || 0;
       let finalSource: SourceType = candidate.source || "ai_estimate";
       let finalConfidence: ConfidenceLevel = candidate.confidenceLevel || "low";
       let finalHours = candidate.estimatedHoursPerDay || 1;
 
-      if (candidate.ocrWatts && candidate.ocrWatts > 0) {
-        finalWatts = candidate.ocrWatts;
+      // Only trust OCR if the value is plausible for this appliance type
+      const ocrCandidate = candidate.ocrWatts && candidate.ocrWatts > 0 ? candidate.ocrWatts : evidenceWatts;
+      const ocrAnchor = ocrCandidate > 0 ? applyWattageAnchor(finalName, ocrCandidate) : null;
+      const ocrIsPlausible = ocrAnchor !== null && !ocrAnchor.clamped;
+
+      if (ocrIsPlausible) {
+        finalWatts = ocrCandidate;
         finalSource = "ocr";
         finalConfidence = "high";
-      } else if (evidenceWatts > 0) {
-        finalWatts = evidenceWatts;
-        finalSource = "ocr";
-        finalConfidence = candidate.labelText ? "high" : "medium";
       } else if (refinement?.verifiedWatts) {
         finalWatts = refinement.verifiedWatts;
         finalSource = candidate.brand || candidate.model ? "brand_lookup" : "ai_estimate";
         finalConfidence = refinement.verifiedConfidence;
+      }
+
+      // FINAL sanity clamp — guarantees no absurd wattages leak through
+      const anchored = applyWattageAnchor(finalName, finalWatts);
+      finalWatts = anchored.watts;
+      if (anchored.clamped) {
+        finalSource = "ai_estimate";
+        finalConfidence = "low";
       }
 
       if (refinement?.verifiedHoursPerDay) {
@@ -833,7 +844,7 @@ Return only visually supported appliances with maximum precision.`,
 
       return [{
         ...candidate,
-        name: refinement?.verifiedName || candidate.name || "Appliance",
+        name: finalName,
         notes: combineTextParts(candidate.notes, refinement?.reason),
         finalWatts,
         finalSource,
