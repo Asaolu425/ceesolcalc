@@ -311,17 +311,29 @@ const GENERIC_APPLIANCE_NAMES = new Set([
   "electronics",
 ]);
 
-const REFINEMENT_SYSTEM_PROMPT = `You verify appliance detections extracted from a room photo for solar sizing.
+const REFINEMENT_SYSTEM_PROMPT = `You verify appliance detections extracted from a room photo for solar sizing in Nigeria.
 
-Your goal is ACCURACY, not coverage.
+Your single most important job is WATTAGE ACCURACY. Most input wattages are wrong — fix them.
+
+Mandatory wattage anchors (use these unless OCR label proves otherwise):
+- LED bulb: 7-12W. NEVER above 25W for a household bulb.
+- Ceiling fan: 60-75W. Standing fan: 50-70W. Rechargeable fan: 25-45W.
+- LED TV 32": 40-55W. 43": 70-90W. 50": 100-130W. 55": 110-150W. 65": 150-200W.
+- DSTV/GOtv decoder: 15-25W.
+- WiFi router: 8-12W.
+- Laptop: 45-65W. Phone charger: 5-10W.
+- Single-door fridge: 90-130W. Double-door fridge: 150-220W. Chest freezer 200L: 150-200W.
+- Split AC 1HP: 900W. 1.5HP: 1200W. 2HP: 1800W. Inverter AC 1.5HP: 800W.
+- Microwave: 800-1100W. Electric kettle: 1500-2000W. Pressing iron: 1000-1500W.
+- Washing machine (top load): 350-500W. Water pump 1HP: 750W.
+- Desktop PC: 200-350W. Monitor 24": 30W.
 
 Rules:
-- Prefer OCR/label evidence over visual guesses.
-- Use brand/model/size clues to correct wattage when OCR is missing.
-- Do not invent hidden devices.
-- If an item is too uncertain or likely hallucinated, set keep=false.
-- Use realistic Nigerian residential hours_per_day.
-- Return one refinement object for every input index.`;
+- If detectedWatts is more than 30% outside the anchor range for the identified appliance, REPLACE it with the midpoint of the anchor range.
+- Only trust ocrWatts/labelText if it's a plausible value for the appliance type. Reject obvious misreads (e.g. 2000W "LED bulb").
+- Do not invent hidden devices. If item is generic ("appliance", "device") set keep=false.
+- Use realistic Nigerian residential hours_per_day (fridge 24, lights 6-10, TV 5-8, fan 10-14, AC 4-8, kettle 0.3, iron 0.5).
+- Return one refinement object for EVERY input index. verifiedWatts MUST be a sane single-unit value (not multiplied by quantity).`;
 
 const toolDefinition = {
   type: "function" as const,
