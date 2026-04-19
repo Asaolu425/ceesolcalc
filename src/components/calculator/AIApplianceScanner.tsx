@@ -168,18 +168,40 @@ const AIApplianceScanner = ({ onAddAppliances, onClose }: Props) => {
     const canvas = canvasRef.current;
     const vw = video.videoWidth;
     const vh = video.videoHeight;
+    if (!vw || !vh) return;
+
+    // Step 1: Mirror CSS `object-cover` — the container crops the video to its aspect ratio
+    // before the zoom transform is applied. We must do the same so the capture matches what
+    // the user actually sees in the viewfinder.
+    const containerRect = video.getBoundingClientRect();
+    const containerAspect = containerRect.width / containerRect.height;
+    const videoAspect = vw / vh;
+
+    let baseW = vw;
+    let baseH = vh;
+    if (videoAspect > containerAspect) {
+      // Video is wider than container — sides are cropped by object-cover
+      baseW = vh * containerAspect;
+    } else {
+      // Video is taller than container — top/bottom are cropped by object-cover
+      baseH = vw / containerAspect;
+    }
+    const baseX = (vw - baseW) / 2;
+    const baseY = (vh - baseH) / 2;
+
+    // Step 2: Apply the centered zoom crop on top of the object-cover region
     const zoom = Math.max(1, zoomLevel);
-    // Crop the centered region that matches what the user sees when zoomed in
-    const cropW = vw / zoom;
-    const cropH = vh / zoom;
-    const cropX = (vw - cropW) / 2;
-    const cropY = (vh - cropH) / 2;
-    canvas.width = cropW;
-    canvas.height = cropH;
+    const cropW = baseW / zoom;
+    const cropH = baseH / zoom;
+    const cropX = baseX + (baseW - cropW) / 2;
+    const cropY = baseY + (baseH - cropH) / 2;
+
+    canvas.width = Math.round(cropW);
+    canvas.height = Math.round(cropH);
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+    ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
     setPreviewUrl(dataUrl);
     stopCamera();
     const base64 = dataUrl.split(",")[1];
