@@ -166,17 +166,25 @@ const AIApplianceScanner = ({ onAddAppliances, onClose }: Props) => {
     if (!videoRef.current || !canvasRef.current) return;
     const video = videoRef.current;
     const canvas = canvasRef.current;
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    const zoom = Math.max(1, zoomLevel);
+    // Crop the centered region that matches what the user sees when zoomed in
+    const cropW = vw / zoom;
+    const cropH = vh / zoom;
+    const cropX = (vw - cropW) / 2;
+    const cropY = (vh - cropH) / 2;
+    canvas.width = cropW;
+    canvas.height = cropH;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    ctx.drawImage(video, 0, 0);
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+    ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
     setPreviewUrl(dataUrl);
     stopCamera();
     const base64 = dataUrl.split(",")[1];
     processImage(base64, "image/jpeg");
-  }, [processImage, stopCamera]);
+  }, [processImage, stopCamera, zoomLevel]);
 
   const toggleSelect = (idx: number) => {
     if (!result) return;
