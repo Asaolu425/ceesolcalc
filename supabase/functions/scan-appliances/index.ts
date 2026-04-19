@@ -430,6 +430,112 @@ function clampHours(value: unknown) {
   return Math.round(parsed * 10) / 10;
 }
 
+/** Strict per-category wattage anchors for Nigerian household appliances.
+ *  Final sanity clamp — prevents absurd values (e.g. "2000W LED bulb"). */
+const APPLIANCE_WATT_ANCHORS: Array<{ match: RegExp; min: number; max: number; typical: number }> = [
+  // Lighting
+  { match: /\b(led\s*bulb|light\s*bulb|lamp\s*bulb|^bulb$)/i, min: 5, max: 25, typical: 10 },
+  { match: /\b(led\s*tube|tube\s*light|fluorescent)\b/i, min: 10, max: 40, typical: 20 },
+  { match: /\b(led\s*panel|panel\s*light)\b/i, min: 12, max: 48, typical: 24 },
+  { match: /\b(chandelier)\b/i, min: 30, max: 200, typical: 80 },
+  { match: /\b(rechargeable\s*lamp|rechargeable\s*lantern|lantern)\b/i, min: 5, max: 20, typical: 10 },
+  { match: /\b(flood\s*light|street\s*light)\b/i, min: 20, max: 150, typical: 50 },
+  // Fans
+  { match: /\b(ceiling\s*fan)\b/i, min: 50, max: 90, typical: 70 },
+  { match: /\b(industrial\s*fan)\b/i, min: 80, max: 200, typical: 120 },
+  { match: /\b(rechargeable\s*fan)\b/i, min: 25, max: 60, typical: 40 },
+  { match: /\b(standing\s*fan|pedestal\s*fan|wall\s*fan|table\s*fan|tower\s*fan|\bfan\b)/i, min: 35, max: 80, typical: 60 },
+  // AC (specific first)
+  { match: /\binverter\s*ac.*2\s*hp|2\s*hp\s*inverter\s*ac\b/i, min: 900, max: 1500, typical: 1200 },
+  { match: /\binverter\s*ac.*1\.5\s*hp|1\.5\s*hp\s*inverter\s*ac\b/i, min: 600, max: 1000, typical: 800 },
+  { match: /\binverter\s*ac.*1\s*hp|1\s*hp\s*inverter\s*ac\b/i, min: 450, max: 750, typical: 600 },
+  { match: /\binverter\s*ac\b/i, min: 500, max: 1200, typical: 800 },
+  { match: /\b2\.5\s*hp.*ac|ac.*2\.5\s*hp\b/i, min: 1800, max: 2500, typical: 2200 },
+  { match: /\b2\s*hp.*ac|ac.*2\s*hp|2hp\s*ac\b/i, min: 1400, max: 2000, typical: 1700 },
+  { match: /\b1\.5\s*hp.*ac|ac.*1\.5\s*hp|1\.5hp\s*ac\b/i, min: 1000, max: 1500, typical: 1200 },
+  { match: /\b1\s*hp.*ac|ac.*1\s*hp|1hp\s*ac|window\s*ac\b/i, min: 800, max: 1100, typical: 950 },
+  { match: /\b(split\s*ac|air\s*condition)\b|\bac\b/i, min: 800, max: 2000, typical: 1200 },
+  { match: /\b(air\s*cooler|evaporative\s*cooler)\b/i, min: 60, max: 200, typical: 120 },
+  // Refrigeration
+  { match: /\bside.by.side\b/i, min: 200, max: 400, typical: 280 },
+  { match: /\bdouble.door\s*(fridge|refrigerator)\b/i, min: 130, max: 250, typical: 180 },
+  { match: /\bsingle.door\s*(fridge|refrigerator)\b/i, min: 80, max: 150, typical: 110 },
+  { match: /\b(table.?top\s*fridge|mini\s*fridge|bar\s*fridge)\b/i, min: 60, max: 100, typical: 80 },
+  { match: /\binverter\s*(fridge|refrigerator)\b/i, min: 50, max: 150, typical: 90 },
+  { match: /\b(chest\s*freezer|deep\s*freezer|freezer)\b/i, min: 100, max: 400, typical: 200 },
+  { match: /\b(fridge|refrigerator)\b/i, min: 80, max: 250, typical: 150 },
+  { match: /\bwater\s*dispenser\b/i, min: 80, max: 600, typical: 200 },
+  // TVs
+  { match: /\btv.*(7[05]"|7[05]\s*inch)|(7[05]"|7[05]\s*inch).*tv\b/i, min: 180, max: 350, typical: 250 },
+  { match: /\btv.*(65"|65\s*inch)|(65"|65\s*inch).*tv\b/i, min: 130, max: 220, typical: 170 },
+  { match: /\btv.*(55"|55\s*inch)|(55"|55\s*inch).*tv|oled\b/i, min: 90, max: 160, typical: 120 },
+  { match: /\btv.*(50"|50\s*inch)|(50"|50\s*inch).*tv\b/i, min: 80, max: 140, typical: 110 },
+  { match: /\btv.*(4[03]"|4[03]\s*inch)|(4[03]"|4[03]\s*inch).*tv\b/i, min: 60, max: 100, typical: 80 },
+  { match: /\btv.*(32"|32\s*inch)|(32"|32\s*inch).*tv\b/i, min: 35, max: 70, typical: 50 },
+  { match: /\btv.*(24"|24\s*inch)|(24"|24\s*inch).*tv\b/i, min: 25, max: 45, typical: 35 },
+  { match: /\b(led\s*tv|smart\s*tv|television|\btv\b)\b/i, min: 40, max: 200, typical: 90 },
+  // Decoders / AV
+  { match: /\b(dstv|gotv|startimes|decoder|set.top)\b/i, min: 10, max: 40, typical: 20 },
+  { match: /\b(sound\s*bar|home\s*theatre|home\s*theater)\b/i, min: 30, max: 200, typical: 80 },
+  { match: /\bspeaker\b/i, min: 5, max: 50, typical: 15 },
+  { match: /\b(playstation|ps5|ps4|xbox|gaming\s*console)\b/i, min: 80, max: 200, typical: 130 },
+  { match: /\b(dvd|blu.ray)\b/i, min: 15, max: 30, typical: 20 },
+  // Computing
+  { match: /\bgaming\s*laptop\b/i, min: 80, max: 180, typical: 120 },
+  { match: /\b(laptop|notebook|macbook)\b/i, min: 30, max: 70, typical: 50 },
+  { match: /\b(desktop|cpu|tower\s*pc|workstation|gaming\s*pc)\b/i, min: 100, max: 600, typical: 250 },
+  { match: /\b(monitor|screen)\b/i, min: 20, max: 80, typical: 35 },
+  { match: /\blaser\s*printer|printer.*laser\b/i, min: 200, max: 600, typical: 400 },
+  { match: /\b(printer|inkjet)\b/i, min: 25, max: 60, typical: 40 },
+  { match: /\b(wifi|router|modem)\b/i, min: 6, max: 18, typical: 10 },
+  { match: /\b(switch|hub)\b/i, min: 5, max: 25, typical: 10 },
+  { match: /\bups\b/i, min: 20, max: 100, typical: 40 },
+  // Kitchen
+  { match: /\b(electric\s*kettle|kettle)\b/i, min: 1200, max: 2200, typical: 1700 },
+  { match: /\bmicrowave\b/i, min: 700, max: 1500, typical: 1000 },
+  { match: /\bblender\b/i, min: 250, max: 700, typical: 400 },
+  { match: /\b(electric\s*oven|toaster\s*oven|^oven)\b/i, min: 800, max: 2000, typical: 1500 },
+  { match: /\b(induction\s*cooktop|induction)\b/i, min: 1200, max: 2000, typical: 1500 },
+  { match: /\b(hot\s*plate|hotplate|electric\s*cooker)\b/i, min: 1000, max: 3000, typical: 1800 },
+  { match: /\bair\s*fryer\b/i, min: 800, max: 1500, typical: 1200 },
+  { match: /\brice\s*cooker\b/i, min: 300, max: 700, typical: 500 },
+  { match: /\btoaster\b/i, min: 700, max: 1800, typical: 900 },
+  { match: /\b(coffee\s*maker|coffee\s*machine)\b/i, min: 600, max: 1200, typical: 900 },
+  // Laundry
+  { match: /\b(dryer|clothes\s*dryer)\b/i, min: 2000, max: 4000, typical: 3000 },
+  { match: /\b(twin\s*tub|washing\s*machine)\b/i, min: 200, max: 700, typical: 400 },
+  { match: /\b(steam\s*iron|pressing\s*iron|\biron\b)/i, min: 750, max: 2200, typical: 1200 },
+  { match: /\b(vacuum\s*cleaner|vacuum)\b/i, min: 600, max: 1400, typical: 1000 },
+  // Water
+  { match: /\b(water\s*heater|geyser)\b/i, min: 1500, max: 5000, typical: 3000 },
+  { match: /\b(water\s*pump|surface\s*pump)\b/i, min: 350, max: 1600, typical: 750 },
+  { match: /\bsubmersible\s*pump\b/i, min: 370, max: 900, typical: 600 },
+  // Personal
+  { match: /\bhair\s*dryer\b/i, min: 1000, max: 2400, typical: 1500 },
+  { match: /\b(hair\s*clipper|trimmer|shaver)\b/i, min: 5, max: 25, typical: 12 },
+  // Security
+  { match: /\b(cctv|security\s*camera|ip\s*camera|\bcamera\b)/i, min: 5, max: 20, typical: 10 },
+  { match: /\b(dvr|nvr)\b/i, min: 15, max: 60, typical: 25 },
+  // Charging
+  { match: /\b(phone\s*charger|usb\s*charger|\bcharger\b)/i, min: 5, max: 25, typical: 10 },
+  { match: /\bpower\s*bank\b/i, min: 10, max: 25, typical: 15 },
+];
+
+/** Snap wattage to anchor range. Wildly out-of-range → typical. Slightly out → bound. */
+function applyWattageAnchor(name: string, watts: number): { watts: number; clamped: boolean } {
+  if (!name || !watts || watts <= 0) return { watts, clamped: false };
+  const lower = name.toLowerCase();
+  const anchor = APPLIANCE_WATT_ANCHORS.find(({ match }) => match.test(lower));
+  if (!anchor) return { watts, clamped: false };
+
+  if (watts < anchor.min * 0.5 || watts > anchor.max * 1.5) {
+    return { watts: anchor.typical, clamped: true };
+  }
+  if (watts < anchor.min) return { watts: anchor.min, clamped: true };
+  if (watts > anchor.max) return { watts: anchor.max, clamped: true };
+  return { watts, clamped: false };
+}
+
 function confidenceRank(value: ConfidenceLevel | undefined) {
   return CONFIDENCE_RANK[value || "low"];
 }
