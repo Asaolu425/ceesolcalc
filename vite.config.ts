@@ -14,8 +14,16 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
   resolve: {
+    dedupe: ["react", "react-dom", "three", "@react-three/fiber"],
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      react: path.resolve(__dirname, "./node_modules/react"),
+      "react-dom": path.resolve(__dirname, "./node_modules/react-dom"),
+      three: path.resolve(__dirname, "./node_modules/three"),
+      "@react-three/fiber": path.resolve(__dirname, "./node_modules/@react-three/fiber"),
     },
+  },
+  optimizeDeps: {
+    include: ["react", "react-dom", "three", "@react-three/fiber", "@react-three/drei"],
   },
 }));
