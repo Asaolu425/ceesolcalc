@@ -211,7 +211,7 @@ export async function exportFullPDF(opts: PDFExportOptions): Promise<void> {
   y = row(doc, y, "Daily Energy Consumption", `${dailyKwh.toFixed(1)} kWh`);
   y = row(doc, y, "Peak Running Load", `${fmt(load)} W`);
   y = row(doc, y, "Solar Array Size", `${fmt(actualSolarW)} W  (${numPanels} x ${config.panelWattage}W)`);
-  y = row(doc, y, "Inverter Capacity", `${(invW / 1000).toFixed(1)} kW  /  ${fmt(invKva)} VA`);
+  y = row(doc, y, "Inverter Capacity", `${(invW / 1000).toFixed(1)} kW  /  ${invKva} kVA`);
   y = row(doc, y, "Battery Bank", `${fmt(batAh)} Ah  (${config.voltage}V, ${config.batteryType})`);
   y = row(doc, y, "Total Battery Storage", `${batKwh} kWh`);
   y = row(doc, y, "Estimated Backup Time", `${bHrs} hours ${bMin} minutes`, true);

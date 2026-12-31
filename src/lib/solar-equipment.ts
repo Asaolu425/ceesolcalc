@@ -123,6 +123,49 @@ export function formatNaira(amount: number): string {
   return "₦" + amount.toLocaleString("en-NG");
 }
 
+// ─── Voltage Matching ───────────────────────────────────────────
+
+/** 12.8V, 25.6V and 51.2V lithium packs belong to 12V, 24V and 48V systems. */
+function nominalVoltage(v: number): number | null {
+  return [12, 24, 48].find((n) => v >= n && v <= n * 1.1) ?? null;
+}
+
+/** Batteries needed in series for a system voltage, or null when the battery cannot be used on it.
+ *  Lead-acid is joined in series; lithium packs must already match the system. */
+export function batteriesInSeries(battery: BatteryProduct, systemVoltage: number): number | null {
+  const nominal = nominalVoltage(battery.voltage);
+  if (!nominal) return null;
+  if (nominal === systemVoltage) return 1;
+  if (battery.type.includes("Lithium") || systemVoltage % nominal !== 0) return null;
+  return systemVoltage / nominal;
+}
+
+/** Whole strings only: a 24V bank of 12V batteries grows two at a time. */
+function bankSize(battery: BatteryProduct, series: number, requiredWh: number): number {
+  const usable = battery.energyKwh * 1000 * (battery.dod / 100);
+  return Math.max(1, Math.ceil(requiredWh / (usable * series))) * series;
+}
+
+/** Smallest inverter that carries the load and runs on the system voltage. */
+export function matchInverter(requiredW: number, systemVoltage: number): Inverter | null {
+  return INVERTERS
+    .filter((inv) => inv.ratedPowerW >= requiredW && inv.inputVoltage.includes(systemVoltage))
+    .sort((a, b) => a.ratedPowerW - b.ratedPowerW)[0] ?? null;
+}
+
+/** Largest battery of the chosen type that suits the system voltage. */
+export function matchBattery(
+  requiredWh: number,
+  systemVoltage: number,
+  batteryType: "lithium" | "lead-acid"
+): { battery: BatteryProduct; count: number } | null {
+  const battery = BATTERIES
+    .filter((b) => b.type.includes("Lithium") === (batteryType === "lithium") && batteriesInSeries(b, systemVoltage))
+    .sort((a, b) => b.capacityAh - a.capacityAh)[0];
+  if (!battery) return null;
+  return { battery, count: bankSize(battery, batteriesInSeries(battery, systemVoltage)!, requiredWh) };
+}
+
 // ─── Auto-Match Engine ──────────────────────────────────────────
 
 export interface SystemRecommendation {
@@ -150,10 +193,23 @@ export function autoMatchSystem(
     : ["Budget", "Mid-Range", "Premium"];
 
   for (const tier of tiers) {
-    // 1. Select inverter — must handle load with 20% buffer
+    // 1. Select battery options and an inverter — must handle load with 20% buffer,
+    //    and the two must share a voltage
+    const validBatteries = BATTERIES
+      .filter((b) => b.tier === tier || (tier === "Budget" && b.tier === "Mid-Range"))
+      .sort((a, b) => b.energyKwh - a.energyKwh);
+    const batteryFor = (inv: Inverter) => {
+      for (const battery of validBatteries) {
+        for (const v of inv.inputVoltage) {
+          const series = batteriesInSeries(battery, v);
+          if (series) return { battery, series };
+        }
+      }
+      return null;
+    };
     const requiredInverterW = Math.ceil(loadW * 1.2 / 100) * 100;
     const validInverters = INVERTERS
-      .filter((inv) => inv.tier === tier && inv.ratedPowerW >= requiredInverterW)
+      .filter((inv) => inv.tier === tier && inv.ratedPowerW >= requiredInverterW && batteryFor(inv))
       .sort((a, b) => a.ratedPowerW - b.ratedPowerW);
     
     const inverter = validInverters[0];
@@ -180,15 +236,8 @@ export function autoMatchSystem(
 
     // 3. Select battery — must cover backup hours with 20% buffer
     const requiredEnergyWh = loadW * backupHours * 1.2;
-    const validBatteries = BATTERIES
-      .filter((b) => b.tier === tier || (tier === "Budget" && b.tier === "Mid-Range"))
-      .sort((a, b) => b.energyKwh - a.energyKwh);
-
-    const battery = validBatteries[0];
-    if (!battery) continue;
-
-    const usablePerBattery = battery.energyKwh * 1000 * (battery.dod / 100);
-    const batteryCount = Math.max(1, Math.ceil(requiredEnergyWh / usablePerBattery));
+    const { battery, series } = batteryFor(inverter)!;
+    const batteryCount = bankSize(battery, series, requiredEnergyWh);
 
     const finalPanelCount = adjustedPanelCount || panelCount;
     const totalCostNaira =

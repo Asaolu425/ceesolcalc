@@ -1,20 +1,13 @@
 import { useMemo } from "react";
 import { motion } from "framer-motion";
 import { Package, Sun, Cpu, Battery, Zap, Clock, Settings, Check, Info } from "lucide-react";
-import { SOLAR_PANELS, INVERTERS, BATTERIES, type SolarPanel, type Inverter, type BatteryProduct } from "@/lib/solar-equipment";
+import { SOLAR_PANELS, matchBattery, matchInverter, type SolarPanel } from "@/lib/solar-equipment";
 import { Appliance, SystemConfig, totalRunningLoad, totalDailyEnergy, recommendedInverterW, inverterKva, batteryEnergyWh, batteryCapacityAh, solarSizeRequired, panelsRequired } from "@/lib/solar-calculations";
 
 interface Props {
   appliances: Appliance[];
   config: SystemConfig;
   setConfig: (c: SystemConfig) => void;
-}
-
-/** Find the best-fit inverter from catalog based on system sizing */
-function findInverter(requiredW: number): Inverter | null {
-  return INVERTERS
-    .filter(inv => inv.ratedPowerW >= requiredW)
-    .sort((a, b) => a.ratedPowerW - b.ratedPowerW)[0] || null;
 }
 
 /** Find the best-fit panel from catalog based on config wattage */
@@ -24,27 +17,6 @@ function findPanel(panelWattage: number): SolarPanel | null {
     || SOLAR_PANELS.filter(p => p.watts >= panelWattage).sort((a, b) => a.watts - b.watts)[0]
     || SOLAR_PANELS.sort((a, b) => b.watts - a.watts)[0]
     || null;
-}
-
-/** Find the best-fit battery from catalog */
-function findBattery(requiredAh: number, voltage: number, batteryType: string): { battery: BatteryProduct; count: number } | null {
-  const typeMatch = BATTERIES.filter(b => {
-    if (batteryType === "lithium") return b.type.includes("Lithium");
-    if (batteryType === "lead-acid") return b.type === "Gel" || b.type === "AGM" || b.type === "Tubular";
-    return true;
-  });
-
-  const candidates = typeMatch.length > 0 ? typeMatch : BATTERIES;
-  // Sort by capacity descending to minimize count
-  const sorted = [...candidates].sort((a, b) => b.capacityAh - a.capacityAh);
-  const battery = sorted[0];
-  if (!battery) return null;
-
-  const requiredWh = requiredAh * voltage;
-  const usablePerBattery = battery.energyKwh * 1000 * (battery.dod / 100);
-  const count = Math.max(1, Math.ceil(requiredWh / usablePerBattery));
-
-  return { battery, count };
 }
 
 // ─── Equipment Card ─────────────────────────────────────────────
@@ -87,8 +59,8 @@ const EquipmentSelector = ({ appliances, config, setConfig }: Props) => {
   const matched = useMemo(() => {
     if (appliances.length === 0) return null;
     const panel = findPanel(config.panelWattage);
-    const inverter = findInverter(invW);
-    const batteryResult = findBattery(batAh, config.voltage, config.batteryType);
+    const inverter = matchInverter(invW, config.voltage);
+    const batteryResult = matchBattery(batAh * config.voltage, config.voltage, config.batteryType);
     return { panel, inverter, batteryResult };
   }, [appliances, config, invW, batAh]);
 
@@ -207,7 +179,7 @@ const EquipmentSelector = ({ appliances, config, setConfig }: Props) => {
 
         {(!matched?.panel || !matched?.inverter || !matched?.batteryResult) && (
           <p className="text-center text-sm text-muted-foreground py-6">
-            No matching equipment found for current sizing. Try adjusting system parameters.
+            Our list has no {[!matched?.panel && "panel", !matched?.inverter && "inverter", !matched?.batteryResult && "battery"].filter(Boolean).join(" or ")} for a {config.voltage}V {config.batteryType} system of this size. {config.voltage === 48 ? "Contact us for a custom design." : "Choose 48V in System Sizing."}
           </p>
         )}
       </div>

@@ -100,8 +100,9 @@ export function recommendedInverterW(appliances: Appliance[]): number {
   return Math.ceil(raw / 100) * 100;
 }
 
+/** Size in kVA (not VA) at a power factor of 0.8, to two decimals. */
 export function inverterKva(watts: number): number {
-  return Math.round(watts / 0.8);
+  return Math.round(watts / 0.8 / 10) / 100;
 }
 
 /** Battery energy: 20% buffer on load × backup hours */

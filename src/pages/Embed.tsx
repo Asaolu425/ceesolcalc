@@ -63,6 +63,7 @@ const Embed = () => {
     return {
       inverter: `${kva} kVA / ${config.voltage}V inverter`,
       inverter_capacity: `${kva} kVA`,
+      inverter_watts: invW,
       panel_quantity: panelQty,
       panel_wattage: config.panelWattage,
       total_pv_capacity: `${(arrayW / 1000).toFixed(2)} kW`,
@@ -78,9 +79,9 @@ const Embed = () => {
     postToParent(READY_MESSAGE_TYPE);
   }, []);
 
-  // Push results to the parent whenever the calculation changes
+  // Push results to the parent whenever the calculation changes (null once the list is empty)
   useEffect(() => {
-    if (result) postToParent(RESULT_MESSAGE_TYPE, result);
+    postToParent(RESULT_MESSAGE_TYPE, result);
   }, [result]);
 
   // Keep the parent iframe sized to the content

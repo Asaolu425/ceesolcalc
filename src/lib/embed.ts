@@ -14,6 +14,7 @@ export const ALLOWED_PARENT_ORIGINS: string[] = [
 
 /** Patterns accepted in addition to the explicit list (preview/staging hosts). */
 const ALLOWED_ORIGIN_PATTERNS: RegExp[] = [
+  /^https:\/\/([a-z0-9-]+\.)*solaraffairs\.xyz$/i,
   /^https:\/\/([a-z0-9-]+\.)*solarsupermarket\.[a-z.]+$/i,
   /^https:\/\/([a-z0-9-]+\.)*lovable\.app$/i,
   /^https:\/\/([a-z0-9-]+\.)*ceesolcalc\.xyz$/i,
@@ -46,6 +47,8 @@ export const HEIGHT_MESSAGE_TYPE = "CEESOLCALC_HEIGHT";
 export interface CeeSolCalcResult {
   inverter: string;
   inverter_capacity: string;
+  /** Recommended inverter size in watts. */
+  inverter_watts: number;
   panel_quantity: number;
   panel_wattage: number;
   total_pv_capacity: string;
